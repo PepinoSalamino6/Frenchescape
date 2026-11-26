@@ -1,0 +1,11 @@
+De aangeleverde Frenchescape_Website.zip bevatte deze zes afbeeldingen niet.
+De bestaande app verwijst er wel naar. Voeg de originele bestanden met exact
+deze namen toe om die specifieke afbeeldingen op de studie-/leerstofschermen
+te laten laden. Er zijn geen vervangende afbeeldingen aangemaakt.
+
+image_84d1d37f.png
+image_a0a3e2b8.png
+IMG_2448_83fa54d8.jpeg
+Schermafbeelding_2026-11-19_153319_e2c4fb9a.png
+Schermafbeelding_2026-11-19_153327_e0299b54.png
+image_2ad8d38c.png
