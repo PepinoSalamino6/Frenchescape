@@ -1,16 +1,16 @@
 #fe-version-badge{position:fixed;right:9px;bottom:7px;z-index:100001;pointer-events:none;user-select:none;color:rgba(226,232,240,.48);font:9px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.025em;text-shadow:0 1px 3px rgba(0,0,0,.7)}
-#frenchescape-admin-panel{position:fixed;z-index:99999;top:12px;right:12px;width:min(438px,calc(100vw - 24px));height:min(870px,calc(100vh - 42px));overflow:hidden;border:1px solid rgba(148,163,184,.32);border-radius:16px;background:rgba(8,13,23,.985);color:#e5edf8;box-shadow:0 18px 55px rgba(0,0,0,.52);font:12px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(16px);display:flex;flex-direction:column}
+#frenchescape-admin-panel{position:fixed;z-index:99999;top:12px;right:12px;width:min(460px,calc(100vw - 24px));height:min(880px,calc(100vh - 42px));overflow:hidden;border:1px solid rgba(148,163,184,.32);border-radius:16px;background:rgba(8,13,23,.985);color:#e5edf8;box-shadow:0 18px 55px rgba(0,0,0,.52);font:12px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(16px);display:flex;flex-direction:column}
 #frenchescape-admin-panel[hidden]{display:none}
 #frenchescape-admin-panel *{box-sizing:border-box}
 #frenchescape-admin-panel button:disabled,#frenchescape-admin-panel input:disabled,#frenchescape-admin-panel select:disabled{opacity:.42;cursor:not-allowed}
 #frenchescape-admin-panel button{font:inherit}
 #frenchescape-admin-panel .fe-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:0 0 auto;padding:13px 15px;border-bottom:1px solid rgba(148,163,184,.17);background:linear-gradient(135deg,rgba(30,41,59,.96),rgba(15,23,42,.86))}
-#frenchescape-admin-panel .fe-eyebrow{font-size:9px;font-weight:800;letter-spacing:.18em;color:#fbbf24}
+#frenchescape-admin-panel .fe-eyebrow{font-size:9px;font-weight:800;letter-spacing:.16em;color:#fbbf24}
 #frenchescape-admin-panel .fe-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:#f8fafc;display:flex;align-items:center;gap:8px}
 #frenchescape-admin-panel .fe-shortcut{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(245,158,11,.45);border-radius:5px;padding:2px 6px;color:#fbbf24;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.04em}
 #frenchescape-admin-panel .fe-room{margin-top:3px;color:#94a3b8;font-size:10px}
 #frenchescape-admin-panel .fe-close{width:28px;height:28px;border:1px solid #334155;border-radius:8px;background:#1e293b;color:#cbd5e1;font-size:20px;line-height:1;cursor:pointer}
-#frenchescape-admin-panel .fe-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.15);background:#0b1220;flex:0 0 auto}
+#frenchescape-admin-panel .fe-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.15);background:#0b1220;flex:0 0 auto}
 #frenchescape-admin-panel .fe-tabs button{min-width:0;padding:7px 3px;border:1px solid transparent;border-radius:7px;background:transparent;color:#94a3b8;font-size:10px;font-weight:750;cursor:pointer}
 #frenchescape-admin-panel .fe-tabs button.active{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.12);color:#fde68a}
 #frenchescape-admin-panel .fe-panel-body{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:10px;padding:10px 12px 14px;overflow:auto;overscroll-behavior:contain}
@@ -19,10 +19,15 @@
 #frenchescape-admin-panel .fe-card{display:grid;gap:8px;padding:10px;border:1px solid rgba(71,85,105,.65);border-radius:10px;background:rgba(15,23,42,.76)}
 #frenchescape-admin-panel .fe-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fbbf24;font-size:11px;font-weight:850;letter-spacing:.02em}
 #frenchescape-admin-panel .fe-muted{color:#94a3b8;font-size:10px;overflow-wrap:anywhere}
-#frenchescape-admin-panel .fe-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:2px 6px;border-radius:999px;background:#263348;color:#cbd5e1;font-size:10px}
+#frenchescape-admin-panel .fe-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:2px 6px;border-radius:999px;background:#263348;color:#cbd5e1;font-size:9px}
+#frenchescape-admin-panel .fe-pill[data-state=connected]{background:rgba(6,78,59,.65);color:#a7f3d0}
 #frenchescape-admin-panel label{color:#cbd5e1;font-size:10px;font-weight:700}
 #frenchescape-admin-panel strong{font-weight:780}
 #frenchescape-admin-panel small{display:block;color:#94a3b8;font-size:9px;line-height:1.35}
+#frenchescape-admin-panel .fe-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:0}
+#frenchescape-admin-panel .fe-details div{min-width:0;padding:7px 8px;border:1px solid rgba(71,85,105,.52);border-radius:7px;background:rgba(2,6,23,.32)}
+#frenchescape-admin-panel .fe-details dt{color:#94a3b8;font-size:9px}
+#frenchescape-admin-panel .fe-details dd{margin:2px 0 0;color:#e2e8f0;font-size:10px;font-weight:700;overflow-wrap:anywhere}
 #frenchescape-admin-panel .fe-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 9px;border:1px solid rgba(71,85,105,.75);border-radius:8px;background:rgba(30,41,59,.56);cursor:pointer}
 #frenchescape-admin-panel .fe-toggle-row span{min-width:0}
 #frenchescape-admin-panel input[type=checkbox]{width:17px;height:17px;flex:0 0 auto;accent-color:#f59e0b}
@@ -33,37 +38,28 @@
 #frenchescape-admin-panel .fe-range-labels{display:flex;justify-content:space-between;color:#64748b;font-size:9px}
 #frenchescape-admin-panel select,#frenchescape-admin-panel .fe-text-input{width:100%;min-width:0;min-height:34px;border:1px solid #475569;border-radius:7px;background:#111827;color:#e5edf8;padding:7px 8px;font:inherit}
 #frenchescape-admin-panel select option{background:#111827;color:#e5edf8}
-#frenchescape-admin-panel .fe-inline{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center}
 #frenchescape-admin-panel .fe-secondary{min-height:32px;padding:6px 9px;border:1px solid #475569;border-radius:7px;background:#1e293b;color:#e2e8f0;font:700 10px/1.2 system-ui,sans-serif;cursor:pointer}
 #frenchescape-admin-panel .fe-secondary:hover:not(:disabled){border-color:#f59e0b;color:#fde68a}
 #frenchescape-admin-panel .fe-action{width:100%;min-height:34px;padding:8px 10px;border:0;border-radius:7px;background:#f59e0b;color:#111827;font-weight:850;cursor:pointer}
 #frenchescape-admin-panel .fe-action:hover:not(:disabled){background:#fbbf24}
-#frenchescape-admin-panel .fe-danger-button{width:100%;min-height:36px;padding:8px 10px;border:1px solid rgba(248,113,113,.55);border-radius:7px;background:rgba(127,29,29,.45);color:#fecaca;font-weight:850;cursor:pointer}
 #frenchescape-admin-panel .fe-danger{border-color:rgba(248,113,113,.4);color:#fca5a5}
-#frenchescape-admin-panel .fe-wide{width:100%}
 #frenchescape-admin-panel .fe-button-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #frenchescape-admin-panel .fe-button-grid button{min-width:0}
 #frenchescape-admin-panel .fe-message{flex:0 0 auto;min-height:26px;padding:7px 9px;border:1px solid rgba(245,158,11,.18);border-radius:7px;background:rgba(120,76,10,.12);color:#fcd34d;font-size:10px;overflow-wrap:anywhere}
 #frenchescape-admin-panel .fe-message[data-kind=success]{border-color:rgba(52,211,153,.22);color:#6ee7b7;background:rgba(6,78,59,.14)}
 #frenchescape-admin-panel .fe-message[data-kind=error]{border-color:rgba(248,113,113,.3);color:#fca5a5;background:rgba(127,29,29,.18)}
-#frenchescape-admin-panel .fe-host-note{padding:7px 8px;border-left:2px solid #f59e0b;background:rgba(245,158,11,.07);color:#cbd5e1;font-size:9px;line-height:1.4}
 #frenchescape-admin-panel .fe-helper{margin:0;color:#94a3b8;font-size:9px;line-height:1.45}
-#frenchescape-admin-panel .fe-danger-text{color:#fca5a5}
-#frenchescape-admin-panel .fe-divider{height:1px;background:rgba(148,163,184,.16);margin:2px 0}
-#frenchescape-admin-panel .fe-players{display:grid;gap:5px;max-height:250px;overflow:auto;margin:0;padding:0;list-style:none}
+#frenchescape-admin-panel .fe-players{display:grid;gap:5px;max-height:300px;overflow:auto;margin:0;padding:0;list-style:none}
 #frenchescape-admin-panel .fe-player-card{border:1px solid rgba(71,85,105,.6);border-radius:8px;background:rgba(2,6,23,.4);overflow:hidden}
 #frenchescape-admin-panel .fe-player-card.selected{border-color:rgba(245,158,11,.7);background:rgba(120,76,10,.13)}
 #frenchescape-admin-panel .fe-player-select{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;padding:8px;border:0;background:transparent;color:#e5edf8;text-align:left;cursor:pointer}
 #frenchescape-admin-panel .fe-player-select span{min-width:0}
-#frenchescape-admin-panel .fe-player-select strong{display:block;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+#frenchescape-admin-panel .fe-player-select strong{display:block;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
 #frenchescape-admin-panel .fe-player-select small{font-size:8px}
 #frenchescape-admin-panel .fe-player-select>small{flex:0 0 auto;text-align:right}
 #frenchescape-admin-panel .fe-empty{padding:12px;color:#94a3b8;text-align:center;font-size:10px}
-#frenchescape-admin-panel .fe-track-position{padding:7px 8px;border:1px solid rgba(56,189,248,.22);border-radius:7px;background:rgba(8,47,73,.18);color:#bae6fd;font:10px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
 #frenchescape-admin-panel .fe-setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border:1px solid rgba(71,85,105,.65);border-radius:8px;background:rgba(15,23,42,.72)}
 #frenchescape-admin-panel .fe-setting-row>span{min-width:0}
 #frenchescape-admin-panel .fe-link{justify-self:start;padding:0;border:0;background:transparent;color:#94a3b8;font:10px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
-#frenchescape-admin-panel .fe-profile-info{color:#a7f3d0;font-size:10px;overflow-wrap:anywhere}
-#frenchescape-admin-panel .fe-security-note{flex:0 0 auto;margin-top:2px;padding:8px 9px;border:1px solid rgba(248,113,113,.3);border-radius:8px;background:rgba(127,29,29,.14);color:#fecaca;font-size:9px;line-height:1.45}
-#frenchescape-admin-panel .fe-security-note strong{color:#fca5a5}
+#frenchescape-admin-panel .fe-capability-list{display:grid;gap:7px;margin:0;padding-left:17px;color:#94a3b8;font-size:9px;line-height:1.45}
 @media(max-width:600px){#frenchescape-admin-panel{top:7px;right:7px;bottom:25px;width:calc(100vw - 14px);height:auto;max-height:calc(100vh - 38px)}#fe-version-badge{right:7px;bottom:7px}#frenchescape-admin-panel .fe-tabs button{font-size:9px;padding:7px 1px}}

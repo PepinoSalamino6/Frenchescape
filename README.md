@@ -1,47 +1,37 @@
-# Frenchescape — GitHub Pages build
+# Frenchescape — bestaande game met lokale admin-overlay
 
-Deze map is opnieuw opgebouwd op basis van de originele website-download van **27 november 2026**. De originele Firebase-projectconfiguratie en de bestaande kamer-/spelersstructuur zijn behouden. Het testpanel is uitsluitend aan deze GitHub-build toegevoegd.
+Dit is de bestaande statische Frenchescape-build. De originele gamebundels en
+game-CSS blijven behouden. De afzonderlijke overlay wordt geladen vanuit
+`index.html` en opent/sluit standaard met **F9**.
 
-## Testpanel openen
+## Admin-overlay 1.4.0
 
-Open de gepubliceerde site met `?testmenu=1` achter de URL:
+Zie [README_ADMIN_1.4.0_NL.txt](README_ADMIN_1.4.0_NL.txt) voor de actuele
+functies, grenzen, Firebase-bevindingen en teststatus.
+`README_ADMIN_1.3.0_NL.txt` beschrijft een oudere prototypeversie en is geen
+handleiding voor de huidige overlay.
 
-`https://pepinosalamino6.github.io/Frenchescape/?testmenu=1`
+De overlay gebruikt alleen de gamebridge die de geladen gamebundel zelf
+blootstelt. Er is geen aparte Firebase-login of directe database-write in de
+overlay. De huidige sessie en gedeelde spelersinformatie worden automatisch
+getoond zodra de bridge actief is.
 
-Het panel verschijnt alleen wanneer je in een multiplayerkamer zit.
+## Bestaande projectbeperkingen
 
-## Functies
-
-- **Noclip:** schakelt de muurcollision van jouw lokaal bestuurde avatar uit.
-- **Snelheid:** 1× tot 10× voor jouw lokale avatar (Overlever of Warden).
-- **Teleport:** verplaatst alleen jouw eigen avatar naar de laatst waargenomen positie van een andere speler.
-- **Spelerslijst:** toont naam, speler-ID, rol en tijdstip van de laatste update.
-
-De teleport gebruikt de bestaande positie-updatepaden uit de gamebundle: `Sv(roomCode, playerId, updates)` voor de eigen Overlever en `Iv(roomCode, monster)` voor de lokale Warden. De heartbeat van het testpanel gebruikt alleen `Sv` voor de eigen speler en schrijft uitsluitend `lastSeen` bij.
-
-## Multiplayer / Firebase
-
-De build gebruikt hetzelfde Firebase-project en dezelfde Realtime Database-kamerstructuur als de originele frontend:
-
-- `rooms/{ROOMCODE}`
-- `rooms/{ROOMCODE}/players/{PLAYER_ID}`
-
-GitHub Pages host alleen statische frontendbestanden; het maakt geen nieuwe backend of Firebase-beheerdersrechten aan. Spelers van de originele website en deze GitHub-versie kunnen dezelfde kamer gebruiken zolang de bestaande Firebase-regels beide clients blijven toelaten. Ik heb de actuele Firebase-regels niet gewijzigd of getest.
-
-**Beveiligingswaarschuwing:** de originele gamebundle bevat bij een `PERMISSION_DENIED`-fout een voorbeeldregel met algemene lees-/schrijftoegang op `rooms`. Dat is alleen helptekst in de frontend, geen bewijs van de werkelijk ingestelde database-regels. Kopieer die open regels niet naar Firebase Console: daarmee zou je alle kamers publiek lees- en schrijfbaar kunnen maken.
-
-## Beperkingen die uit de broncode blijken
-
-1. **Geen beveiligd adminpanel.** `?testmenu=1` verbergt het panel alleen in de normale interface. Iedereen die de URL kent, kan het openen. Er is geen server-side rolcontrole toegevoegd.
-2. **Geen perfecte online/offline-indicator voor elke originele client.** Tijdens de game vernieuwt de originele survivor-client `lastSeen` ongeveer iedere seconde via `Sv`. De Warden-client schrijft zijn positie echter via `Iv` naar `rooms/{ROOMCODE}/monster` en vernieuwt daarmee niet automatisch `players/{PLAYER_ID}/lastSeen`. Daarom toont het panel “recent bijgewerkt” of “geen recente update”; dat laatste bewijst niet dat iemand offline is. Het testpanel stuurt zelf iedere 6 seconden een heartbeat naar de eigen spelersrecord, ook wanneer jij de Warden bent.
-3. **Account-API ontbreekt op GitHub Pages.** De originele bundle bevat ook requests naar `/api/auth/*` en `/api/account/*` voor onder meer inloggen, registreren, accountherstel en accountprofielsynchronisatie. Deze serverroutes zitten niet in de HTTrack-download en GitHub Pages voert geen backendcode uit. Die accountfuncties zijn dus niet gegarandeerd beschikbaar op de GitHub-kopie. De Firebase-roommultiplayer is een afzonderlijk onderdeel.
-4. **Zes externe studieafbeeldingen blijven op de originele host staan.** De bundle verwijst naar twee Engelse en vier Franse leerstof-/studieafbeeldingen. HTTrack vond ze niet omdat ze alleen vanuit de JavaScript-bundle worden geladen. De paden zijn omgezet naar absolute publieke URL's op `frenchescape.ai.studio`; de afbeeldingen worden dus niet in deze ZIP gekopieerd en blijven afhankelijk van beschikbaarheid op die host. Ze horen bij de studiemateriaal-/quizsecties, niet bij de kaart- of bewegingsbesturing.
-5. Er zijn geen source maps of originele ontwikkelbestanden in de download gevonden. De wijzigingen zijn daarom gericht aangebracht in de productie-JavaScript-bundle.
-
-## Controle
-
-De bijgewerkte JavaScript-bestanden zijn statisch op syntax gecontroleerd en de ZIP-structuur is gecontroleerd. Een live browser-/Firebase-test is niet uitgevoerd in deze omgeving; de daadwerkelijke acceptatie van writes hangt af van de actuele Firebase Security Rules en moet op de gepubliceerde site worden getest.
+- De gamebundel bevat de publieke Firebase-clientconfiguratie en interne
+  Realtime Database-functies. De auth- en database-instanties zijn niet als
+  algemene overlay-API beschikbaar.
+- De gamebundel bevat ook `/api/auth/*` en `/api/account/*`-requests. Deze map
+  bevat geen serverroutes; GitHub Pages kan ze niet uitvoeren.
+- Er is geen openbare lobby-index of beveiligde admin-API aangetroffen.
+- Een oudere testpanelnotitie staat in [TROLLMENU_TESTMODUS.md](TROLLMENU_TESTMODUS.md);
+  die beschrijft de eerdere testbuild, niet de mogelijkheden van overlay 1.4.0.
+- Een inventaris van zes ontbrekende, originele studieafbeeldingen staat in
+  [assets/aistudio/ONTBREKENDE_BRONBESTANDEN.txt](assets/aistudio/ONTBREKENDE_BRONBESTANDEN.txt).
 
 ## Publiceren
 
-Vervang de bestanden in de repository-root met deze map nadat je eerst een lokale backup en een backup-branch hebt gemaakt. Gebruik geen `git push --force` en overschrijf geen niet-gecommitte lokale wijzigingen.
+Voer [PUSH_TO_GITHUB.bat](PUSH_TO_GITHUB.bat) uit vanuit Windows om de
+gedocumenteerde overlaybestanden naar `PepinoSalamino6/Frenchescape` op branch
+`main` te committen en te pushen. Het script force-pusht niet en verandert
+geen andere repositorybestanden.
