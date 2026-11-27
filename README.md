@@ -4,12 +4,13 @@ Dit is de bestaande statische Frenchescape-build. De originele gamebundels en
 game-CSS blijven behouden. De afzonderlijke overlay wordt geladen vanuit
 `index.html` en opent/sluit standaard met **F9**.
 
-## Admin-overlay 1.4.0
+## Admin-overlay 1.6.0
 
-Zie [README_ADMIN_1.4.0_NL.txt](README_ADMIN_1.4.0_NL.txt) voor de actuele
-functies, grenzen, Firebase-bevindingen en teststatus.
-`README_ADMIN_1.3.0_NL.txt` beschrijft een oudere prototypeversie en is geen
-handleiding voor de huidige overlay.
+Zie [README_ADMIN_1.6.0_NL.txt](README_ADMIN_1.6.0_NL.txt) voor de actuele
+functies en grenzen. [README_ADMIN_1.5.0_NL.txt](README_ADMIN_1.5.0_NL.txt)
+beschrijft de vorige versie.
+[README_ADMIN_1.4.0_NL.txt](README_ADMIN_1.4.0_NL.txt) en
+[README_ADMIN_1.3.0_NL.txt](README_ADMIN_1.3.0_NL.txt) zijn oudere versies.
 
 De overlay gebruikt alleen de gamebridge die de geladen gamebundel zelf
 blootstelt. Er is geen aparte Firebase-login of directe database-write in de

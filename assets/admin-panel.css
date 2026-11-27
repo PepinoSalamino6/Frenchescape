@@ -21,6 +21,7 @@
 #frenchescape-admin-panel .fe-muted{color:#94a3b8;font-size:10px;overflow-wrap:anywhere}
 #frenchescape-admin-panel .fe-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:2px 6px;border-radius:999px;background:#263348;color:#cbd5e1;font-size:9px}
 #frenchescape-admin-panel .fe-pill[data-state=connected]{background:rgba(6,78,59,.65);color:#a7f3d0}
+#frenchescape-admin-panel .fe-team-summary{padding:7px 8px;border:1px solid rgba(56,189,248,.2);border-radius:8px;background:rgba(8,47,73,.18);color:#bae6fd;font-size:10px;font-weight:700}
 #frenchescape-admin-panel label{color:#cbd5e1;font-size:10px;font-weight:700}
 #frenchescape-admin-panel strong{font-weight:780}
 #frenchescape-admin-panel small{display:block;color:#94a3b8;font-size:9px;line-height:1.35}

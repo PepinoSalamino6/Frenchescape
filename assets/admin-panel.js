@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "1.4.0";
+  const VERSION = "1.6.0";
   const SETTINGS_KEY = "frenchescape.admin.settings.v1";
   const PRESETS_KEY = "frenchescape.admin.presets.v1";
   const PROFILE_KEY = "blackwood_cosmetic_profile_v1";
@@ -45,6 +45,7 @@
   let latestSnapshot = null;
   let selectedPlayerId = "";
   let messageTimer = null;
+  let lastConnectionStatus = "";
 
   const badge = document.createElement("div");
   badge.id = "fe-version-badge";
@@ -59,7 +60,7 @@
   panel.innerHTML = `
     <header class="fe-panel-head">
       <div>
-        <div class="fe-eyebrow">FRENCHESCAPE · LOKALE GAMEOVERLAY</div>
+        <div class="fe-eyebrow">FRENCHESCAPE</div>
         <div class="fe-title">Admin Panel <span class="fe-shortcut" id="fe-shortcut-label">F9</span></div>
         <div class="fe-room" id="fe-room">Wachten op de gamebridge…</div>
       </div>
@@ -75,10 +76,10 @@
       <button data-tab="settings">Instellingen</button>
     </nav>
     <div class="fe-panel-body">
-      <div class="fe-message" id="fe-message" role="status" aria-live="polite">Overlay geladen. Live gegevens verschijnen zodra de gamebridge beschikbaar is.</div>
+      <div class="fe-message" id="fe-message" role="status" aria-live="polite">Wachten op de game…</div>
       <section class="fe-tab-page active" data-page="dashboard">
         <div class="fe-card">
-          <div class="fe-section-title">Huidige gamesessie <span id="fe-connection" class="fe-pill">Wachten</span></div>
+          <div class="fe-section-title">Huidige sessie <span id="fe-connection" class="fe-pill">Wachten</span></div>
           <dl class="fe-details">
             <div><dt>Speler</dt><dd id="fe-self-name">—</dd></div>
             <div><dt>Speler-ID</dt><dd id="fe-self-id">—</dd></div>
@@ -86,11 +87,10 @@
             <div><dt>Lobbycode</dt><dd id="fe-current-room">—</dd></div>
             <div><dt>Lobbyspelers</dt><dd id="fe-player-count">—</dd></div>
           </dl>
-          <p class="fe-helper">Gegevens komen uitsluitend uit de gamebridge van de huidige pagina. De overlay start geen aparte Firebase-login.</p>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Beschikbaarheid</div>
-          <p class="fe-helper">Deze build kan de huidige gamesessie en de spelers die de game zelf deelt tonen. Er is geen publieke lobby-index of beheerders-API in de projectbestanden gevonden; andere lobby's of accountcodes worden daarom niet gezocht.</p>
+          <div class="fe-section-title">Lobbylijst</div>
+          <p class="fe-helper">Alleen je huidige lobby is beschikbaar.</p>
         </div>
       </section>
 
@@ -98,38 +98,38 @@
         <div class="fe-card">
           <div class="fe-section-title">Huidige lobby</div>
           <div id="fe-lobby-info" class="fe-muted">Nog geen lobbygegevens beschikbaar.</div>
-          <p class="fe-helper">Alleen de lobby uit jouw actieve gamebridge wordt getoond. De game biedt geen geautoriseerde lijst met open lobby's; codes worden niet geënumereerd.</p>
+          <p class="fe-helper">Open lobby's worden niet door de game gedeeld.</p>
         </div>
       </section>
 
       <section class="fe-tab-page" data-page="players">
         <div class="fe-card">
           <div class="fe-section-title">Spelers in huidige lobby <span id="fe-count" class="fe-pill">0</span></div>
+          <div id="fe-team-summary" class="fe-team-summary">Warden: — · Vluchters: 0</div>
           <ul id="fe-players" class="fe-players"><li class="fe-empty">Geen live spelersgegevens.</li></ul>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Lokale actie</div>
+          <div class="fe-section-title">Teleport</div>
           <div id="fe-selected-info" class="fe-muted">Selecteer een speler om details te zien.</div>
-          <button id="fe-teleport" class="fe-action" type="button" disabled>Verplaats mijn avatar naar speler</button>
-          <p class="fe-helper">Verplaatst alleen jouw eigen avatar via de bestaande gamebridge. Bring, kill, freeze en echte spectate zijn niet beschikbaar en worden niet als acties aangeboden. Health/down-status wordt niet door de bridge gedeeld.</p>
+          <button id="fe-teleport" class="fe-action" type="button" disabled>Naar speler</button>
+          <p class="fe-helper">Verplaatst alleen jouw avatar.</p>
         </div>
       </section>
 
       <section class="fe-tab-page" data-page="profile">
         <div class="fe-card">
-          <div class="fe-section-title">Eigen lokaal profiel <span id="fe-profile-source" class="fe-pill">Niet geladen</span></div>
+          <div class="fe-section-title">Mijn profiel <span id="fe-profile-source" class="fe-pill">Lokaal</span></div>
           <dl class="fe-details">
             <div><dt>Accountcode</dt><dd id="fe-profile-code">—</dd></div>
             <div><dt>Naam</dt><dd id="fe-profile-name">—</dd></div>
-            <div><dt>Ducats in lokale cache</dt><dd id="fe-profile-ducats">—</dd></div>
-            <div><dt>Cosmetica-unlocks in lokale cache</dt><dd id="fe-profile-unlocks">—</dd></div>
+            <div><dt>Ducats</dt><dd id="fe-profile-ducats">—</dd></div>
+            <div><dt>Cosmetica</dt><dd id="fe-profile-unlocks">—</dd></div>
           </dl>
-          <p id="fe-profile-note" class="fe-helper">Profielgegevens worden alleen als lokale cache getoond; dit bevestigt geen opgeslagen backendwaarde.</p>
+          <p id="fe-profile-note" class="fe-helper">Lokale cache · niet bevestigd door de server.</p>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Cloudprofiel en Ducats</div>
-          <p class="fe-helper">De bundle gebruikt intern Firebase voor profielsync, maar stelt die geauthenticeerde client niet beschikbaar aan de overlay. De eerdere overlay-login kreeg CONFIGURATION_NOT_FOUND. Daarom kan dit paneel geen cloudprofiel ophalen of Ducatswijzigingen door de backend laten bevestigen.</p>
-          <p class="fe-helper">Een veilige wijziging vereist een werkende, door de eigenaar geconfigureerde authenticatie en een server-side API die wijzigingen uitsluitend aan het geauthenticeerde eigen account toestaat. Deze overlay vraagt geen andere accountcodes op en schrijft niet rechtstreeks naar Firebase.</p>
+          <div class="fe-section-title">Cloud</div>
+          <p class="fe-helper">Cloudwijzigingen niet beschikbaar.</p>
         </div>
       </section>
 
@@ -142,16 +142,11 @@
             <input id="fe-speed" type="range" min="1" max="10" step="1" value="1">
             <div class="fe-range-labels"><span>1×</span><span>10×</span></div>
           </div>
-          <p class="fe-helper">Dit zijn client-side instellingen uit de bestaande gamebridge en ze gelden alleen op jouw client. Ze wijzigen geen andere spelers of backenddata.</p>
+          <p class="fe-helper">Alleen jouw client.</p>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Niet beschikbaar via de bestaande interface</div>
-          <ul class="fe-capability-list">
-            <li>Oneindige stamina of onsterfelijkheid: geen veilige, lokale toggle beschikbaar.</li>
-            <li>Bring, kill, freeze, echte spectate, team/warden wijzigen en willekeurige teleportlocaties: vereisen expliciete game/serverondersteuning.</li>
-            <li>Force-start/-end, matchresultaten wijzigen en andere accounts beheren: geen geautoriseerde admin-API gevonden.</li>
-            <li>Cosmetica bekijken: alleen het aantal uit de lokale profielcache; een catalogus/unlockoverzicht is niet aan de bridge gekoppeld.</li>
-          </ul>
+          <div class="fe-section-title">Serveracties</div>
+          <p class="fe-helper">Niet beschikbaar.</p>
         </div>
       </section>
 
@@ -162,7 +157,7 @@
           <button id="fe-preset-save" class="fe-action" type="button">Huidige instellingen opslaan</button>
           <select id="fe-preset-list" aria-label="Opgeslagen presets"><option value="">Geen opgeslagen presets</option></select>
           <div class="fe-button-grid"><button id="fe-preset-apply" class="fe-secondary" type="button" disabled>Toepassen</button><button id="fe-preset-delete" class="fe-secondary fe-danger" type="button" disabled>Verwijderen</button></div>
-          <p class="fe-helper">Presets staan alleen in de lokale browser en bevatten noclip, snelheid en sneltoets.</p>
+          <p class="fe-helper">Opgeslagen op dit apparaat.</p>
         </div>
       </section>
 
@@ -173,8 +168,8 @@
           <button id="fe-hotkey-reset" class="fe-link" type="button">Herstel F9</button>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Verbinding en privacy</div>
-          <p class="fe-helper">De overlay draait in dezelfde gamepagina en leest alleen gegevens die de gamebridge openbaar maakt plus de lokale profielcache. Geen tokens worden gelezen of bewaard en er wordt geen account-, lobby- of spelerenumeratie uitgevoerd.</p>
+          <div class="fe-section-title">Instellingen</div>
+          <p class="fe-helper">Standaardtoets: F9.</p>
         </div>
       </section>
     </div>`;
@@ -195,7 +190,7 @@
     if (messageTimer) globalThis.clearTimeout(messageTimer);
     if (kind !== "error") {
       messageTimer = globalThis.setTimeout(() => {
-        if (box.dataset.kind === kind) box.textContent = "Live gegevens worden automatisch bijgewerkt.";
+        if (box.dataset.kind === kind) box.textContent = "Gereed.";
       }, 5000);
     }
   }
@@ -273,6 +268,9 @@
 
   function renderPlayers(snapshot) {
     const players = getPlayers(snapshot);
+    const wardens = players.filter(player => player.role === "Warden");
+    const wardenNames = wardens.map(player => player.nickname).join(", ") || "—";
+    $("#fe-team-summary").textContent = `Warden: ${wardenNames} · Vluchters: ${players.length - wardens.length}`;
     playerCount.textContent = String(players.length);
     playerList.replaceChildren();
     if (!players.length) {
@@ -332,6 +330,11 @@
     const roomCode = connected ? latestSnapshot.roomCode : "—";
     const role = latestSnapshot?.isMonster ? "Warden" : latestSnapshot ? "Vluchter" : "—";
     const self = connected ? players.find(player => player.id === latestSnapshot.playerId) : null;
+    const connectionStatus = connected ? "Verbonden" : "Geen gamesessie";
+    if (connectionStatus !== lastConnectionStatus) {
+      lastConnectionStatus = connectionStatus;
+      setMessage(connectionStatus);
+    }
 
     if (!latestSnapshot?.active) {
       state.noclip = false;
@@ -380,8 +383,8 @@
     addDetail("fe-profile-unlocks", Array.isArray(profile?.unlockedIds) ? String(profile.unlockedIds.length) : "—");
     $("#fe-profile-source").textContent = profile ? "Lokale cache" : "Niet geladen";
     $("#fe-profile-note").textContent = profile
-      ? "Dit is de profielcache op dit apparaat. De waarde kan lokaal zijn en is geen bevestiging van een backendopslag."
-      : "Geen lokaal profiel gevonden. Er wordt geen cloudaccount gezocht of Firebase-login gestart.";
+      ? "Lokale cache · serverstatus onbekend."
+      : "Geen lokale cache.";
   }
 
   function readIndexedProfile() {
@@ -508,7 +511,7 @@
     try {
       const result = await teleport(player.id);
       if (!result?.ok) throw new Error(result?.error || "De gamebridge heeft de teleport niet bevestigd.");
-      setMessage("De gamebridge heeft de verplaatsing van jouw avatar bevestigd.", "success");
+      setMessage("Jouw avatar is lokaal verplaatst; synchronisatie is niet bevestigd.", "success");
     } catch (error) {
       setMessage(`Teleport niet uitgevoerd: ${error.message || String(error)}`, "error");
     } finally {

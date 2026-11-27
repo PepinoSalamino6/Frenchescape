@@ -39,7 +39,7 @@ if errorlevel 1 (
   if errorlevel 1 goto :git_failed
 )
 
-git add -- index.html assets/admin-panel.js assets/admin-panel.css README.md README_ADMIN_1.4.0_NL.txt PUSH_TO_GITHUB.bat
+git add -- index.html assets/admin-panel.js assets/admin-panel.css README.md README_ADMIN_1.5.0_NL.txt README_ADMIN_1.6.0_NL.txt PUSH_TO_GITHUB.bat
 if errorlevel 1 goto :git_failed
 
 git diff --cached --check
@@ -51,7 +51,7 @@ echo Geen nieuwe overlaywijzigingen om te committen; bestaande commits worden ge
 goto :push
 
 :commit
-git commit -m "Update Frenchescape Admin Panel to version 1.4.0" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+git commit -m "Update Frenchescape Admin Panel to version 1.6.0" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 if errorlevel 1 goto :git_failed
 
 :push
