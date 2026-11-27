@@ -1,4 +1,21 @@
 #fe-version-badge{position:fixed;right:9px;bottom:7px;z-index:100001;pointer-events:none;user-select:none;color:rgba(226,232,240,.48);font:9px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.025em;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#fe-admin-auth-modal{position:fixed;inset:0;z-index:100002;display:grid;place-items:center;padding:16px;background:rgba(2,6,23,.82);backdrop-filter:blur(8px)}
+#fe-admin-auth-modal[hidden]{display:none}
+#fe-admin-auth-modal .fe-auth-card{display:grid;gap:12px;width:min(380px,100%);padding:20px;border:1px solid rgba(148,163,184,.32);border-radius:14px;background:#0b1220;color:#e5edf8;box-shadow:0 18px 55px rgba(0,0,0,.52);font:12px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#fe-admin-auth-modal .fe-eyebrow{color:#fbbf24;font-size:9px;font-weight:800;letter-spacing:.16em}
+#fe-admin-auth-modal h2{margin:0;color:#f8fafc;font-size:18px}
+#fe-admin-auth-modal .fe-auth-description{margin:0;color:#94a3b8;font-size:11px}
+#fe-admin-auth-modal label{color:#cbd5e1;font-size:10px;font-weight:700}
+#fe-admin-auth-modal input{width:100%;min-height:36px;margin:5px 0 10px;padding:8px;border:1px solid #475569;border-radius:7px;background:#111827;color:#e5edf8;font:inherit}
+#fe-admin-auth-modal input:focus{outline:2px solid rgba(245,158,11,.65);outline-offset:1px}
+#fe-admin-auth-modal .fe-auth-message{min-height:18px;margin:0;color:#94a3b8;font-size:10px}
+#fe-admin-auth-modal .fe-auth-message[data-kind=error]{color:#fca5a5}
+#fe-admin-auth-modal .fe-auth-actions{display:grid;grid-template-columns:1fr auto;gap:8px}
+#fe-admin-auth-modal button{min-height:34px;padding:8px 10px;border-radius:7px;font:700 10px/1.2 system-ui,sans-serif;cursor:pointer}
+#fe-admin-auth-modal .fe-action{border:0;background:#f59e0b;color:#111827}
+#fe-admin-auth-modal .fe-action:hover:not(:disabled){background:#fbbf24}
+#fe-admin-auth-modal .fe-secondary{border:1px solid #475569;background:#1e293b;color:#e2e8f0}
+#fe-admin-auth-modal button:disabled{opacity:.45;cursor:not-allowed}
 #frenchescape-admin-panel{position:fixed;z-index:99999;top:12px;right:12px;width:min(460px,calc(100vw - 24px));height:min(880px,calc(100vh - 42px));overflow:hidden;border:1px solid rgba(148,163,184,.32);border-radius:16px;background:rgba(8,13,23,.985);color:#e5edf8;box-shadow:0 18px 55px rgba(0,0,0,.52);font:12px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(16px);display:flex;flex-direction:column}
 #frenchescape-admin-panel[hidden]{display:none}
 #frenchescape-admin-panel *{box-sizing:border-box}
@@ -21,7 +38,7 @@
 #frenchescape-admin-panel .fe-muted{color:#94a3b8;font-size:10px;overflow-wrap:anywhere}
 #frenchescape-admin-panel .fe-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:2px 6px;border-radius:999px;background:#263348;color:#cbd5e1;font-size:9px}
 #frenchescape-admin-panel .fe-pill[data-state=connected]{background:rgba(6,78,59,.65);color:#a7f3d0}
-#frenchescape-admin-panel .fe-team-summary{padding:7px 8px;border:1px solid rgba(56,189,248,.2);border-radius:8px;background:rgba(8,47,73,.18);color:#bae6fd;font-size:10px;font-weight:700}
+#frenchescape-admin-panel .fe-team-summary{padding:7px 8px;border:1px solid rgba(56,189,248,.2);border-radius:8px;background:rgba(8,47,73,.18);color:#bae6fd;font-size:10px;font-weight:700;overflow-wrap:anywhere}
 #frenchescape-admin-panel label{color:#cbd5e1;font-size:10px;font-weight:700}
 #frenchescape-admin-panel strong{font-weight:780}
 #frenchescape-admin-panel small{display:block;color:#94a3b8;font-size:9px;line-height:1.35}
@@ -50,6 +67,7 @@
 #frenchescape-admin-panel .fe-message[data-kind=success]{border-color:rgba(52,211,153,.22);color:#6ee7b7;background:rgba(6,78,59,.14)}
 #frenchescape-admin-panel .fe-message[data-kind=error]{border-color:rgba(248,113,113,.3);color:#fca5a5;background:rgba(127,29,29,.18)}
 #frenchescape-admin-panel .fe-helper{margin:0;color:#94a3b8;font-size:9px;line-height:1.45}
+#frenchescape-admin-panel #fe-preset-status[data-kind=error]{color:#fca5a5}
 #frenchescape-admin-panel .fe-players{display:grid;gap:5px;max-height:300px;overflow:auto;margin:0;padding:0;list-style:none}
 #frenchescape-admin-panel .fe-player-card{border:1px solid rgba(71,85,105,.6);border-radius:8px;background:rgba(2,6,23,.4);overflow:hidden}
 #frenchescape-admin-panel .fe-player-card.selected{border-color:rgba(245,158,11,.7);background:rgba(120,76,10,.13)}

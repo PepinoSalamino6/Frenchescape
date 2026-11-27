@@ -1,9 +1,17 @@
 (() => {
   "use strict";
 
-  const VERSION = "1.6.0";
+  const VERSION = "1.8.0";
+  const ADMIN_AUTH_CONFIG = {
+    apiKey: "AIzaSyDS5VqbQq5zB5zKtsFJqiaWTXuE9IQHh1I",
+    authDomain: "admin-panel-c0fd6.firebaseapp.com",
+    projectId: "admin-panel-c0fd6",
+    appId: "1:524842629034:web:75ac462713d72ea1df5dd3"
+  };
   const SETTINGS_KEY = "frenchescape.admin.settings.v1";
   const PRESETS_KEY = "frenchescape.admin.presets.v1";
+  const PRESETS_MIGRATED_KEY = "frenchescape.admin.presets.cloud-migrated.v1";
+  const PRESETS_DOCUMENT_PATH = ["adminSettings", "presets"];
   const PROFILE_KEY = "blackwood_cosmetic_profile_v1";
   const PROFILE_ID_KEY = "blackwood_cloud_profile_id_v1";
   const FALLBACK_PROFILE_ID_KEY = "bw_cloud_code_v1";
@@ -37,6 +45,7 @@
   if (typeof settings.hotkey !== "string" || !settings.hotkey) settings.hotkey = "F9";
 
   const savedPresets = readJSON(PRESETS_KEY, []);
+  let localPresetsMerged = readJSON(PRESETS_MIGRATED_KEY, false) === true;
   let presets = Array.isArray(savedPresets)
     ? savedPresets.filter(item => item && typeof item.name === "string")
     : [];
@@ -46,6 +55,16 @@
   let selectedPlayerId = "";
   let messageTimer = null;
   let lastConnectionStatus = "";
+  let adminAuth = null;
+  let adminFirestore = null;
+  let adminUser = null;
+  let authStatus = "loading";
+  let authMessage = "";
+  let loginRequested = false;
+  let presetsReady = false;
+  let presetWriteInProgress = false;
+  let presetSyncPromise = null;
+  let presetsLoadedForUid = "";
 
   const badge = document.createElement("div");
   badge.id = "fe-version-badge";
@@ -89,8 +108,9 @@
           </dl>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Lobbylijst</div>
-          <p class="fe-helper">Alleen je huidige lobby is beschikbaar.</p>
+          <div class="fe-section-title">Teams in huidige lobby</div>
+          <div id="fe-dashboard-team-summary" class="fe-team-summary">Geen live teamgegevens.</div>
+          <p class="fe-helper">Alleen rollen en spelers die de gamebridge deelt.</p>
         </div>
       </section>
 
@@ -153,15 +173,21 @@
       <section class="fe-tab-page" data-page="presets">
         <div class="fe-card">
           <div class="fe-section-title">Lokale presets</div>
-          <input id="fe-preset-name" class="fe-text-input" maxlength="32" placeholder="Naam van preset…" autocomplete="off">
+          <input id="fe-preset-name" class="fe-text-input" maxlength="32" placeholder="Naam voor opslaan/hernoemen…" autocomplete="off">
           <button id="fe-preset-save" class="fe-action" type="button">Huidige instellingen opslaan</button>
           <select id="fe-preset-list" aria-label="Opgeslagen presets"><option value="">Geen opgeslagen presets</option></select>
+          <button id="fe-preset-rename" class="fe-secondary" type="button" disabled>Geselecteerde preset hernoemen</button>
           <div class="fe-button-grid"><button id="fe-preset-apply" class="fe-secondary" type="button" disabled>Toepassen</button><button id="fe-preset-delete" class="fe-secondary fe-danger" type="button" disabled>Verwijderen</button></div>
-          <p class="fe-helper">Opgeslagen op dit apparaat.</p>
+          <p id="fe-preset-status" class="fe-helper" role="status" aria-live="polite">Wachten op adminlogin voor cloudsynchronisatie.</p>
         </div>
       </section>
 
       <section class="fe-tab-page" data-page="settings">
+        <div class="fe-card">
+          <div class="fe-section-title">Admin-sessie</div>
+          <p id="fe-auth-identity" class="fe-helper">Authenticatie controleren…</p>
+          <button id="fe-auth-logout" class="fe-secondary" type="button" disabled>Uitloggen</button>
+        </div>
         <div class="fe-card">
           <div class="fe-section-title">Paneeltoets</div>
           <div class="fe-setting-row"><span><strong>Openen / sluiten</strong><small id="fe-hotkey-help">Druk op de ingestelde toets.</small></span><button id="fe-hotkey" class="fe-secondary" type="button">F9 wijzigen</button></div>
@@ -175,7 +201,30 @@
     </div>`;
   document.body.appendChild(panel);
 
+  const loginModal = document.createElement("div");
+  loginModal.id = "fe-admin-auth-modal";
+  loginModal.hidden = true;
+  loginModal.innerHTML = `
+    <section class="fe-auth-card" role="dialog" aria-modal="true" aria-labelledby="fe-auth-title">
+      <div class="fe-eyebrow">FRENCHESCAPE</div>
+      <h2 id="fe-auth-title">Admin-panel inloggen</h2>
+      <p class="fe-auth-description">Log in met het geautoriseerde adminaccount.</p>
+      <form id="fe-auth-form">
+        <label for="fe-auth-email">E-mail</label>
+        <input id="fe-auth-email" type="email" autocomplete="username" required>
+        <label for="fe-auth-password">Wachtwoord</label>
+        <input id="fe-auth-password" type="password" autocomplete="current-password" required>
+        <p id="fe-auth-message" class="fe-auth-message" role="status" aria-live="polite"></p>
+        <div class="fe-auth-actions">
+          <button id="fe-auth-submit" class="fe-action" type="submit">Inloggen</button>
+          <button id="fe-auth-close" class="fe-secondary" type="button">Sluiten</button>
+        </div>
+      </form>
+    </section>`;
+  document.body.appendChild(loginModal);
+
   const $ = selector => panel.querySelector(selector);
+  const $auth = selector => loginModal.querySelector(selector);
   const playerList = $("#fe-players");
   const playerCount = $("#fe-count");
   const shortcutLabel = $("#fe-shortcut-label");
@@ -195,11 +244,164 @@
     }
   }
 
-  function saveSettings() {
-    if (!writeJSON(SETTINGS_KEY, { hotkey: settings.hotkey })) {
+  function updateAuthUi() {
+    const status = $auth("#fe-auth-message");
+    const submit = $auth("#fe-auth-submit");
+    if (status) {
+      status.textContent = authMessage || (authStatus === "loading" || authStatus === "checking"
+        ? "Authenticatie wordt gecontroleerd…"
+        : "Alleen een geautoriseerd adminaccount krijgt toegang.");
+      status.dataset.kind = authStatus === "error" || authStatus === "denied" ? "error" : "info";
+    }
+    if (submit) {
+      submit.disabled = !adminAuth || !["signed-out", "denied", "error"].includes(authStatus);
+    }
+    $("#fe-auth-identity").textContent = adminUser?.email || "Niet ingelogd";
+    $("#fe-auth-logout").disabled = authStatus !== "authorized";
+  }
+
+  function showLoginModal() {
+    loginRequested = true;
+    loginModal.hidden = false;
+    updateAuthUi();
+    if (["signed-out", "denied", "error"].includes(authStatus)) {
+      $auth("#fe-auth-email").focus();
+    }
+  }
+
+  function hideLoginModal() {
+    loginRequested = false;
+    loginModal.hidden = true;
+  }
+
+  function closePanelForUnauthenticatedUser() {
+    panelOpen = false;
+    awaitingHotkey = false;
+    panel.hidden = true;
+    state.noclip = false;
+    state.speed = 1;
+    presetsReady = false;
+    presetsLoadedForUid = "";
+    setPresetStatus("Wachten op adminlogin voor cloudsynchronisatie.");
+    renderPresets();
+    syncControls();
+  }
+
+  function getAuthErrorMessage(error) {
+    if (error?.code === "auth/too-many-requests") {
+      return "Te veel pogingen. Wacht even en probeer opnieuw.";
+    }
+    if (error?.code === "auth/network-request-failed") {
+      return "Geen verbinding met Firebase Authentication.";
+    }
+    return "Inloggen is niet gelukt. Controleer de gegevens en Firebase Auth-instellingen.";
+  }
+
+  async function verifyAdminUser(user) {
+    authStatus = "checking";
+    authMessage = "Adminrechten controleren…";
+    updateAuthUi();
+    try {
+      const tokenResult = await user.getIdTokenResult(true);
+      if (tokenResult.claims.admin !== true) {
+        authStatus = "denied";
+        authMessage = "Toegang geweigerd: dit account mist de adminclaim.";
+        adminUser = null;
+        closePanelForUnauthenticatedUser();
+        updateAuthUi();
+        try {
+          await adminAuth.signOut();
+        } catch {
+          authStatus = "error";
+          authMessage = "Adminrechten ontbreken en uitloggen is mislukt.";
+          updateAuthUi();
+        }
+        return;
+      }
+
+      adminUser = user;
+      authStatus = "authorized";
+      authMessage = "";
+      loginModal.hidden = true;
+      void loadCloudPresets(user);
+      if (loginRequested) {
+        loginRequested = false;
+        panelOpen = true;
+        panel.hidden = false;
+        try {
+          renderSnapshot(getLiveSnapshot());
+        } catch (error) {
+          renderSnapshot(null);
+          setMessage(`Gamebridge-fout: ${error.message || String(error)}`, "error");
+        }
+        refreshLocalProfile();
+      }
+      updateAuthUi();
+    } catch {
+      authStatus = "error";
+      authMessage = "Adminrechten konden niet worden gecontroleerd; toegang geweigerd.";
+      adminUser = null;
+      closePanelForUnauthenticatedUser();
+      updateAuthUi();
+      try {
+        await adminAuth.signOut();
+      } catch {
+        authMessage = "Admincontrole en uitloggen zijn mislukt. Vernieuw de pagina.";
+        updateAuthUi();
+      }
+    }
+  }
+
+  function handleAuthState(user) {
+    if (user) {
+      void verifyAdminUser(user);
+      return;
+    }
+
+    adminUser = null;
+    closePanelForUnauthenticatedUser();
+    if (authStatus !== "denied" && authStatus !== "error") authMessage = "";
+    authStatus = "signed-out";
+    loginModal.hidden = !loginRequested;
+    updateAuthUi();
+  }
+
+  function initializeAdminAuth() {
+    try {
+      const sdk = globalThis.firebase;
+      if (!sdk || typeof sdk.initializeApp !== "function" || typeof sdk.auth !== "function") {
+        throw new Error("Firebase Authentication SDK is niet beschikbaar.");
+      }
+      const app = sdk.apps.find(item => item.name === "frenchescape-admin-auth") ||
+        sdk.initializeApp(ADMIN_AUTH_CONFIG, "frenchescape-admin-auth");
+      adminAuth = sdk.auth(app);
+      adminFirestore = sdk.firestore(app);
+      updateAuthUi();
+      adminAuth.setPersistence(sdk.auth.Auth.Persistence.SESSION).then(() => {
+        adminAuth.onAuthStateChanged(handleAuthState, () => {
+          authStatus = "error";
+          authMessage = "Firebase Authentication-status kon niet worden geladen.";
+          closePanelForUnauthenticatedUser();
+          updateAuthUi();
+        });
+      }).catch(() => {
+        authStatus = "error";
+        authMessage = "Firebase-sessie kon niet worden gestart. Controleer de Authorized domains.";
+        updateAuthUi();
+      });
+    } catch {
+      authStatus = "error";
+      authMessage = "Firebase Authentication kon niet worden gestart.";
+      updateAuthUi();
+    }
+  }
+
+  function saveSettings(hotkey = settings.hotkey) {
+    if (!writeJSON(SETTINGS_KEY, { hotkey })) {
       setMessage("Instellingen konden niet in deze browser worden opgeslagen.", "error");
       return false;
     }
+    settings.hotkey = hotkey;
     return true;
   }
 
@@ -269,8 +471,12 @@
   function renderPlayers(snapshot) {
     const players = getPlayers(snapshot);
     const wardens = players.filter(player => player.role === "Warden");
+    const runners = players.filter(player => player.role !== "Warden");
     const wardenNames = wardens.map(player => player.nickname).join(", ") || "—";
-    $("#fe-team-summary").textContent = `Warden: ${wardenNames} · Vluchters: ${players.length - wardens.length}`;
+    const runnerNames = runners.map(player => player.nickname).join(", ") || "—";
+    const teamSummary = `Warden (${wardens.length}): ${wardenNames} · Vluchters (${runners.length}): ${runnerNames}`;
+    $("#fe-team-summary").textContent = teamSummary;
+    $("#fe-dashboard-team-summary").textContent = teamSummary;
     playerCount.textContent = String(players.length);
     playerList.replaceChildren();
     if (!players.length) {
@@ -460,12 +666,167 @@
     $("#fe-hotkey-help").textContent = `Actief: ${keyLabel(settings.hotkey)}.`;
   }
 
-  function savePresets() {
-    if (!writeJSON(PRESETS_KEY, presets)) {
-      setMessage("Presets konden niet in deze browser worden opgeslagen.", "error");
+  function normalizePreset(preset) {
+    if (!preset || typeof preset !== "object" || Array.isArray(preset)) return null;
+    const name = typeof preset.name === "string" ? preset.name.trim() : "";
+    if (!name || name.length > 32 || typeof preset.noclip !== "boolean") return null;
+    if (!Number.isInteger(preset.speed) || preset.speed < 1 || preset.speed > 10) return null;
+    if (typeof preset.hotkey !== "string" || !preset.hotkey || preset.hotkey.length > 32) return null;
+    return { name, noclip: preset.noclip, speed: preset.speed, hotkey: preset.hotkey };
+  }
+
+  function setPresetStatus(text, kind = "info") {
+    const status = $("#fe-preset-status");
+    status.textContent = text;
+    status.dataset.kind = kind;
+  }
+
+  async function loadCloudPresets(user) {
+    if (authStatus !== "authorized" || adminUser?.uid !== user.uid) return;
+    if (presetSyncPromise) {
+      await presetSyncPromise;
+      if (!presetsReady || presetsLoadedForUid !== user.uid) return loadCloudPresets(user);
+      return;
+    }
+    if (!adminFirestore) {
+      setPresetStatus("Firestore is niet beschikbaar; presets zijn uitgeschakeld.", "error");
+      return;
+    }
+
+    presetsReady = false;
+    setPresetStatus("Cloudpresets laden en lokale presets samenvoegen…");
+    renderPresets();
+    const syncPromise = (async () => {
+      try {
+        const docRef = adminFirestore.collection(PRESETS_DOCUMENT_PATH[0]).doc(PRESETS_DOCUMENT_PATH[1]);
+        const snapshot = await docRef.get();
+        const remoteData = snapshot.exists ? snapshot.data() : null;
+        const remoteValues = snapshot.exists ? remoteData?.presets : [];
+        if (!Array.isArray(remoteValues)) {
+          throw new Error("Cloudpresetdocument heeft geen geldige presets-lijst.");
+        }
+
+        const merged = new Map();
+        let needsWrite = !snapshot.exists;
+        for (const value of remoteValues) {
+          const preset = normalizePreset(value);
+          if (!preset) throw new Error("Cloud bevat een ongeldige preset; er is niets overschreven.");
+          const key = preset.name.toLowerCase();
+          if (merged.has(key)) {
+            needsWrite = true;
+            continue;
+          }
+          merged.set(key, preset);
+        }
+
+        let skippedLocal = 0;
+        if (!localPresetsMerged || !snapshot.exists) {
+          for (const value of presets) {
+            const preset = normalizePreset(value);
+            if (!preset) {
+              skippedLocal += 1;
+              continue;
+            }
+            const key = preset.name.toLowerCase();
+            if (merged.has(key)) {
+              skippedLocal += 1;
+              continue;
+            }
+            merged.set(key, preset);
+            needsWrite = true;
+          }
+        }
+
+        const nextPresets = Array.from(merged.values());
+        if (needsWrite) {
+          await docRef.set({
+            presets: nextPresets,
+            updatedAt: globalThis.firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        if (adminUser?.uid !== user.uid || authStatus !== "authorized") return;
+
+        presets = nextPresets;
+        presetsLoadedForUid = user.uid;
+        presetsReady = true;
+        const cached = writeJSON(PRESETS_KEY, presets);
+        const migrationFlagSaved = writeJSON(PRESETS_MIGRATED_KEY, true);
+        localPresetsMerged = migrationFlagSaved;
+        renderPresets();
+        if (!cached) {
+          setPresetStatus("Cloudsync gereed; lokale cache kon niet worden bijgewerkt.", "error");
+        } else if (!migrationFlagSaved) {
+          setPresetStatus("Cloudsync gereed, maar de lokale migratiestatus kon niet worden opgeslagen.", "error");
+        } else if (skippedLocal) {
+          setPresetStatus(`Cloudsync gereed; ${skippedLocal} lokale duplicaat/ongeldige preset(s) niet overgenomen.`);
+        } else {
+          setPresetStatus("Presets gesynchroniseerd met de admin-cloud.");
+        }
+      } catch (error) {
+        presetsReady = false;
+        setPresetStatus(`Cloudpresets niet geladen/opgeslagen: ${error.message || String(error)}`, "error");
+        setMessage("Cloudpresets zijn niet beschikbaar; presetacties zijn uitgeschakeld.", "error");
+        renderPresets();
+      }
+    })();
+    presetSyncPromise = syncPromise;
+    await syncPromise;
+    if (presetSyncPromise === syncPromise) presetSyncPromise = null;
+  }
+
+  async function savePresets(nextPresets) {
+    if (!presetsReady || !adminFirestore || !adminUser || authStatus !== "authorized") {
+      setMessage("Cloudpresets zijn nog niet gereed; er is niets opgeslagen.", "error");
       return false;
     }
-    return true;
+    if (presetWriteInProgress) {
+      setMessage("Er wordt al een presetwijziging opgeslagen.", "error");
+      return false;
+    }
+    const normalized = nextPresets.map(normalizePreset);
+    if (normalized.some(preset => !preset)) {
+      setMessage("Presetgegevens zijn ongeldig; er is niets opgeslagen.", "error");
+      return false;
+    }
+    const names = new Set();
+    for (const preset of normalized) {
+      const name = preset.name.toLowerCase();
+      if (names.has(name)) {
+        setMessage("Presetnamen moeten uniek zijn.", "error");
+        return false;
+      }
+      names.add(name);
+    }
+
+    presetWriteInProgress = true;
+    renderPresets();
+    try {
+      await adminFirestore.collection(PRESETS_DOCUMENT_PATH[0]).doc(PRESETS_DOCUMENT_PATH[1]).set({
+        presets: normalized,
+        updatedAt: globalThis.firebase.firestore.FieldValue.serverTimestamp()
+      });
+      presets = normalized;
+      renderPresets();
+      const cached = writeJSON(PRESETS_KEY, presets);
+      const migrationFlagSaved = writeJSON(PRESETS_MIGRATED_KEY, true);
+      localPresetsMerged = migrationFlagSaved;
+      if (cached && migrationFlagSaved) {
+        setPresetStatus("Presets opgeslagen in de admin-cloud.");
+      } else {
+        setPresetStatus("Cloudopslag gelukt; lokale cache of migratiestatus kon niet worden bijgewerkt.", "error");
+      }
+      return true;
+    } catch (error) {
+      const detail = error?.code === "permission-denied"
+        ? "Firestore heeft de schrijfactie geweigerd. Controleer adminclaim en database rules."
+        : `Cloudopslag mislukt: ${error.message || String(error)}`;
+      setPresetStatus(detail, "error");
+      setMessage("Presetwijziging niet opgeslagen in Firebase.", "error");
+      return false;
+    } finally {
+      presetWriteInProgress = false;
+      renderPresets();
+    }
   }
 
   function renderPresets() {
@@ -485,9 +846,14 @@
       }
       if (presets.some(preset => preset.name === selected)) presetList.value = selected;
     }
-    const valid = presets.some(preset => preset.name === presetList.value);
+    const ready = presetsReady && !presetWriteInProgress;
+    const valid = ready && presets.some(preset => preset.name === presetList.value);
+    $("#fe-preset-name").disabled = !ready;
+    $("#fe-preset-save").disabled = !ready;
+    presetList.disabled = !ready;
     $("#fe-preset-apply").disabled = !valid;
     $("#fe-preset-delete").disabled = !valid;
+    $("#fe-preset-rename").disabled = !valid;
   }
 
   async function teleportToSelectedPlayer() {
@@ -541,14 +907,52 @@
   });
   $("#fe-hotkey-reset").addEventListener("click", () => {
     awaitingHotkey = false;
-    settings.hotkey = "F9";
-    if (saveSettings()) {
+    if (saveSettings("F9")) {
       syncControls();
       setMessage("Sneltoets hersteld naar F9.");
+    } else {
+      syncControls();
     }
   });
 
-  $("#fe-preset-save").addEventListener("click", () => {
+  $auth("#fe-auth-close").addEventListener("click", () => {
+    hideLoginModal();
+    authMessage = "";
+    updateAuthUi();
+  });
+  $auth("#fe-auth-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!adminAuth || !["signed-out", "denied", "error"].includes(authStatus)) return;
+    const email = $auth("#fe-auth-email").value.trim();
+    const passwordInput = $auth("#fe-auth-password");
+    let password = passwordInput.value;
+    passwordInput.value = "";
+    authStatus = "checking";
+    authMessage = "Inloggen…";
+    updateAuthUi();
+    try {
+      await adminAuth.signInWithEmailAndPassword(email, password);
+    } catch (error) {
+      authStatus = "signed-out";
+      authMessage = getAuthErrorMessage(error);
+      updateAuthUi();
+      passwordInput.focus();
+    } finally {
+      password = "";
+    }
+  });
+  $("#fe-auth-logout").addEventListener("click", async () => {
+    if (!adminAuth || authStatus !== "authorized") return;
+    loginRequested = false;
+    loginModal.hidden = true;
+    try {
+      await adminAuth.signOut();
+    } catch {
+      setMessage("Uitloggen bij Firebase is mislukt.", "error");
+    }
+  });
+
+  $("#fe-preset-save").addEventListener("click", async () => {
     const name = $("#fe-preset-name").value.trim().slice(0, 32);
     if (!name) {
       setMessage("Geef eerst een naam aan de preset.", "error");
@@ -562,9 +966,10 @@
       speed: Math.max(1, Math.min(10, Number(state.speed) || 1)),
       hotkey: settings.hotkey
     };
-    if (existing) Object.assign(existing, preset);
-    else presets.push(preset);
-    if (!savePresets()) return;
+    const nextPresets = existing
+      ? presets.map(item => item === existing ? preset : item)
+      : [...presets, preset];
+    if (!await savePresets(nextPresets)) return;
     $("#fe-preset-name").value = "";
     renderPresets();
     presetList.value = name;
@@ -572,22 +977,44 @@
     setMessage(`Preset "${name}" opgeslagen.`);
   });
   presetList.addEventListener("change", renderPresets);
+  $("#fe-preset-rename").addEventListener("click", async () => {
+    const current = presets.find(preset => preset.name === presetList.value);
+    const name = $("#fe-preset-name").value.trim().slice(0, 32);
+    if (!current) {
+      setMessage("Selecteer eerst een preset om te hernoemen.", "error");
+      return;
+    }
+    if (!name) {
+      setMessage("Geef eerst een nieuwe presetnaam op.", "error");
+      return;
+    }
+    if (presets.some(preset => preset !== current && preset.name.toLowerCase() === name.toLowerCase())) {
+      setMessage("Er bestaat al een preset met deze naam.", "error");
+      return;
+    }
+    const nextPresets = presets.map(preset => preset === current ? { ...preset, name } : preset);
+    if (!await savePresets(nextPresets)) return;
+    renderPresets();
+    presetList.value = name;
+    renderPresets();
+    setMessage(`Preset hernoemd naar "${name}".`);
+  });
   $("#fe-preset-apply").addEventListener("click", () => {
     const preset = presets.find(item => item.name === presetList.value);
     if (!preset) return;
-    state.noclip = !!preset.noclip;
-    state.speed = Math.max(1, Math.min(10, Number(preset.speed) || 1));
-    settings.hotkey = typeof preset.hotkey === "string" && preset.hotkey ? preset.hotkey : "F9";
-    if (saveSettings()) {
+    const hotkey = typeof preset.hotkey === "string" && preset.hotkey ? preset.hotkey : "F9";
+    if (saveSettings(hotkey)) {
+      state.noclip = !!preset.noclip;
+      state.speed = Math.max(1, Math.min(10, Number(preset.speed) || 1));
       syncControls();
       setMessage(`Preset "${preset.name}" toegepast.`);
     }
   });
-  $("#fe-preset-delete").addEventListener("click", () => {
+  $("#fe-preset-delete").addEventListener("click", async () => {
     const name = presetList.value;
     if (!name || !globalThis.confirm(`Preset "${name}" verwijderen?`)) return;
-    presets = presets.filter(preset => preset.name !== name);
-    if (savePresets()) {
+    const nextPresets = presets.filter(preset => preset.name !== name);
+    if (await savePresets(nextPresets)) {
       renderPresets();
       setMessage(`Preset "${name}" verwijderd.`);
     }
@@ -605,11 +1032,13 @@
         setMessage("Sneltoets wijzigen geannuleerd.");
         return;
       }
-      settings.hotkey = event.code || "F9";
+      const hotkey = event.code || "F9";
       awaitingHotkey = false;
-      if (saveSettings()) {
+      if (saveSettings(hotkey)) {
         syncControls();
         setMessage(`Sneltoets ingesteld op ${keyLabel(settings.hotkey)}.`);
+      } else {
+        syncControls();
       }
       return;
     }
@@ -622,17 +1051,21 @@
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    panelOpen = !panelOpen;
-    panel.hidden = !panelOpen;
-    if (panelOpen) {
-      try {
-        renderSnapshot(getLiveSnapshot());
-      } catch (error) {
-        renderSnapshot(null);
-        setMessage(`Gamebridge-fout: ${error.message || String(error)}`, "error");
+    if (authStatus !== "authorized") {
+      if (loginModal.hidden) {
+        showLoginModal();
+      } else {
+        hideLoginModal();
       }
-      refreshLocalProfile();
+      return;
     }
+    if (panelOpen) {
+      panelOpen = false;
+      panel.hidden = true;
+      return;
+    }
+    loginRequested = true;
+    void verifyAdminUser(adminUser);
   }, true);
 
   function refreshFromGame() {
@@ -657,5 +1090,6 @@
   renderLocalProfile(null, getLocalProfileCode());
   refreshLocalProfile();
   refreshFromGame();
+  initializeAdminAuth();
   if (storageReadError) setMessage(storageReadError, "error");
 })();

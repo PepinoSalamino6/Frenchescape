@@ -1,72 +1,90 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if errorlevel 1 (
+  echo ERROR: Could not open the project folder.
+  goto :failed
+)
 
-set "REPO_URL=https://github.com/PepinoSalamino6/Frenchescape.git"
+set "EXPECTED_REMOTE=https://github.com/PepinoSalamino6/Frenchescape.git"
 set "EXPECTED_BRANCH=main"
 
 git rev-parse --is-inside-work-tree >nul 2>nul
 if errorlevel 1 (
-  echo FOUT: deze map is geen Git-repository.
+  echo ERROR: This folder is not a Git repository.
   goto :failed
 )
 
 for /f "delims=" %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
 if not "%CURRENT_BRANCH%"=="%EXPECTED_BRANCH%" (
-  echo FOUT: verwacht branch "%EXPECTED_BRANCH%", huidige branch is "%CURRENT_BRANCH%".
-  echo Wissel zelf naar de juiste branch en controleer je wijzigingen.
+  echo ERROR: Expected branch "%EXPECTED_BRANCH%", found "%CURRENT_BRANCH%".
+  goto :failed
+)
+
+for /f "delims=" %%R in ('git remote get-url origin 2^>nul') do set "CURRENT_REMOTE=%%R"
+if not "%CURRENT_REMOTE%"=="%EXPECTED_REMOTE%" (
+  echo ERROR: The origin remote is not the expected Frenchescape repository.
+  echo Expected: %EXPECTED_REMOTE%
+  echo Found:    %CURRENT_REMOTE%
   goto :failed
 )
 
 git diff --cached --quiet
 if errorlevel 1 (
-  echo FOUT: er staan al gestagede wijzigingen klaar.
-  echo Commit of unstaged die eerst; dit script neemt ze niet mee.
+  echo ERROR: There are already staged changes.
+  echo Commit or unstage them first so this script does not include them by accident.
   goto :failed
 )
 
-git config --local user.name "PepinoSalamino6"
-if errorlevel 1 goto :git_failed
-git config --local user.email "pepijn.cooreman@gmail.com"
-if errorlevel 1 goto :git_failed
-
-git remote get-url origin >nul 2>nul
+git var GIT_AUTHOR_IDENT >nul 2>nul
 if errorlevel 1 (
-  git remote add origin "%REPO_URL%"
-  if errorlevel 1 goto :git_failed
-) else (
-  git remote set-url origin "%REPO_URL%"
-  if errorlevel 1 goto :git_failed
+  echo ERROR: Git author identity is not configured.
+  echo Configure your own Git user.name and user.email, then run this script again.
+  goto :failed
 )
 
-git add -- index.html assets/admin-panel.js assets/admin-panel.css README.md README_ADMIN_1.5.0_NL.txt README_ADMIN_1.6.0_NL.txt PUSH_TO_GITHUB.bat
+echo.
+echo Project changes that will be included:
+git status --short
+echo.
+echo This will stage all project changes, create a commit if needed, and push to:
+echo %EXPECTED_REMOTE%
+echo No force push will be used. Review the file list above before continuing.
+choice /C YN /N /M "Continue? [Y/N] "
+if errorlevel 2 goto :cancelled
+
+git add -A
 if errorlevel 1 goto :git_failed
 
 git diff --cached --check
 if errorlevel 1 goto :git_failed
 
 git diff --cached --quiet
-if errorlevel 1 goto :commit
-echo Geen nieuwe overlaywijzigingen om te committen; bestaande commits worden gepusht.
-goto :push
+if errorlevel 1 (
+  git commit -m "Publish Frenchescape admin integration" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+  if errorlevel 1 goto :git_failed
+) else (
+  echo No new file changes to commit; pushing any existing local commits.
+)
 
-:commit
-git commit -m "Update Frenchescape Admin Panel to version 1.6.0" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
-if errorlevel 1 goto :git_failed
-
-:push
 git push -u origin main
 if errorlevel 1 goto :git_failed
 
 echo.
-echo Klaar: branch main is naar %REPO_URL% gepusht.
-echo GitHub Pages kan enkele minuten nodig hebben om te publiceren.
+echo Push complete. GitHub Pages should publish the main branch automatically
+echo if Pages is configured to deploy from main and the repository root.
+echo Deployment can take a few minutes.
 goto :done
+
+:cancelled
+echo.
+echo Cancelled. Nothing was committed or pushed.
+goto :failed
 
 :git_failed
 echo.
-echo FOUT: een Git-commando is mislukt. Controleer de uitvoer hierboven.
-echo Dit script force-pusht niet. Los het probleem op en probeer opnieuw.
+echo ERROR: A Git command failed. Review the output above.
+echo This script never force-pushes. Check GitHub before retrying a failed push.
 goto :failed
 
 :failed
