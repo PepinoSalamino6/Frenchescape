@@ -1,54 +1,59 @@
 (() => {
   "use strict";
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("testmenu") !== "1") return;
 
+  const ADMIN_VERSION = "1.1.0";
   const state = window.__FRENCHESCAPE_TEST_STATE__ ||
     (window.__FRENCHESCAPE_TEST_STATE__ = { noclip: false, speed: 1 });
 
+  // Tiny, always-visible version label on the GitHub-hosted admin build.
+  const versionBadge = document.createElement("div");
+  versionBadge.id = "fe-version-badge";
+  versionBadge.textContent = `Admin Version ${ADMIN_VERSION}`;
+  versionBadge.setAttribute("aria-label", `Frenchescape Admin Version ${ADMIN_VERSION}`);
+  document.body.appendChild(versionBadge);
+
+  // The admin panel is part of this build and is no longer hidden behind a query string.
   const panel = document.createElement("aside");
-  panel.id = "frenchescape-test-panel";
-  panel.setAttribute("aria-label", "Frenchescape testpanel");
+  panel.id = "frenchescape-admin-panel";
+  panel.setAttribute("aria-label", "Frenchescape Admin Panel");
   panel.hidden = true;
   panel.innerHTML = `
     <div class="fe-panel-head">
       <div>
-        <div class="fe-eyebrow">FRENCHESCAPE</div>
-        <div class="fe-title">Lokaal testpanel</div>
-        <div class="fe-room" id="fe-room">Wachten op multiplayerkamer…</div>
+        <div class="fe-eyebrow">FRENCHESCAPE · ADMIN</div>
+        <div class="fe-title">Admin Panel <span class="fe-shortcut">F9</span></div>
+        <div class="fe-room" id="fe-room">Startscherm · geen actieve kamer</div>
       </div>
-      <button class="fe-close" id="fe-hide" type="button" aria-label="Verberg panel">×</button>
+      <button class="fe-close" id="fe-hide" type="button" aria-label="Minimaliseer adminpanel">×</button>
     </div>
     <div class="fe-panel-body">
+      <div class="fe-lobby-note">
+        <strong>Party browser niet beschikbaar</strong>
+        <span>Deze game-build kan alleen een kamer opzoeken met de bestaande 4-lettercode. Er is geen publieke lijst/API om alle kamers zonder code te ontdekken of te joinen.</span>
+      </div>
       <label class="fe-toggle-row" for="fe-noclip">
-        <span><strong>Noclip</strong><small>Lokale muurcollision uit</small></span>
-        <input id="fe-noclip" type="checkbox">
+        <span><strong>Noclip</strong><small>Alleen voor jouw lokale avatar</small></span>
+        <input id="fe-noclip" type="checkbox" disabled>
       </label>
       <div class="fe-control">
         <div class="fe-label-row"><label for="fe-speed">Bewegingssnelheid</label><strong id="fe-speed-value">1×</strong></div>
-        <input id="fe-speed" type="range" min="1" max="10" step="1" value="1">
+        <input id="fe-speed" type="range" min="1" max="10" step="1" value="1" disabled>
         <div class="fe-range-labels"><span>1×</span><span>10×</span></div>
       </div>
       <div class="fe-control">
         <label for="fe-target">Teleport naar speler</label>
-        <select id="fe-target"><option value="">Geen andere speler</option></select>
+        <select id="fe-target" disabled><option value="">Nog geen spelers beschikbaar</option></select>
         <button id="fe-teleport" class="fe-action" type="button" disabled>Teleporteer mijn avatar</button>
-        <div id="fe-message" class="fe-message" role="status" aria-live="polite"></div>
+        <div id="fe-message" class="fe-message" role="status" aria-live="polite">Admin Panel staat klaar. Start of join een spel om de tools te activeren.</div>
       </div>
       <div class="fe-player-section">
         <div class="fe-label-row"><strong>Spelers in kamer</strong><span id="fe-count">0</span></div>
-        <ul id="fe-players" class="fe-players"></ul>
+        <ul id="fe-players" class="fe-players"><li class="fe-empty">Nog niet verbonden met een kamer</li></ul>
       </div>
-      <p class="fe-footnote">Status is gebaseerd op lastSeen. Survivor-clients vernieuwen dit tijdens de game ongeveer elke seconde; de originele Warden-client schrijft zijn positie apart op room-niveau, zodat diens lastSeen achter kan lopen. “Geen recente update” bewijst dus niet dat iemand offline is.</p>
-      <p class="fe-warning">Alle bediening geldt alleen voor jouw avatar. Dit is geen beveiligd adminrecht.</p>
+      <p class="fe-footnote">De status is gebaseerd op lastSeen. Bij sommige rollen, waaronder de oorspronkelijke Warden-client, kan die update achterlopen. “Geen recente update” betekent daarom niet zeker dat iemand offline is.</p>
+      <p class="fe-warning">Alleen lokale bediening: noclip, snelheid en teleport veranderen jouw eigen avatar. Kicken en Ducats wijzigen zijn niet beschikbaar: er is geen geverifieerde admin-API of serverautorisatie voor deze acties.</p>
     </div>`;
   document.body.appendChild(panel);
-  const reopen = document.createElement("button");
-  reopen.id = "fe-reopen-panel";
-  reopen.type = "button";
-  reopen.textContent = "Testpanel";
-  reopen.hidden = true;
-  document.body.appendChild(reopen);
 
   const $ = (selector) => panel.querySelector(selector);
   const noclip = $("#fe-noclip");
@@ -60,13 +65,18 @@
   const roomLabel = $("#fe-room");
   const playerList = $("#fe-players");
   const playerCount = $("#fe-count");
+
   let rosterKey = "";
   let currentSnapshot = null;
-  let dismissed = false;
+  let panelOpen = false;
+  let lastSessionKey = "";
 
-  noclip.checked = !!state.noclip;
-  speed.value = String(Math.max(1, Math.min(10, Number(state.speed) || 1)));
-  speedValue.textContent = `${speed.value}×`;
+  function syncControlValues() {
+    noclip.checked = !!state.noclip;
+    speed.value = String(Math.max(1, Math.min(10, Number(state.speed) || 1)));
+    speedValue.textContent = `${speed.value}×`;
+  }
+  syncControlValues();
 
   noclip.addEventListener("change", () => {
     state.noclip = noclip.checked;
@@ -79,15 +89,26 @@
   });
 
   $("#fe-hide").addEventListener("click", () => {
-    dismissed = true;
+    panelOpen = false;
     panel.hidden = true;
-    reopen.hidden = false;
   });
-  reopen.addEventListener("click", () => {
-    dismissed = false;
-    reopen.hidden = true;
-    panel.hidden = false;
-  });
+
+  // F9 is not used by the inspected game bundle or listed among Chrome's
+  // standard Windows shortcuts. The panel is available on the start screen too.
+  window.addEventListener("keydown", (event) => {
+    if (event.code !== "F9" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const targetElement = event.target;
+    const tagName = targetElement?.tagName;
+    if (targetElement?.isContentEditable || tagName === "TEXTAREA" ||
+        (tagName === "INPUT" && ["text", "search", "email", "password"].includes(targetElement.type))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    panelOpen = !panelOpen;
+    panel.hidden = !panelOpen;
+    if (panelOpen && !currentSnapshot) {
+      message.textContent = "Startscherm: lokale tools worden actief zodra je een spel start of joint.";
+    }
+  }, true);
 
   function ageLabel(timestamp) {
     if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) return "geen tijdstip";
@@ -101,6 +122,23 @@
     if (player.id === snapshot.playerId) return "jij · actieve client";
     if (typeof player.lastSeen !== "number") return "geen statusgegevens";
     return Date.now() - player.lastSeen <= 30000 ? "recent bijgewerkt" : "geen recente update";
+  }
+
+  function renderEmptyRoster(text) {
+    target.replaceChildren();
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = text;
+    target.appendChild(option);
+    target.disabled = true;
+    teleport.disabled = true;
+    playerList.replaceChildren();
+    const item = document.createElement("li");
+    item.className = "fe-empty";
+    item.textContent = text;
+    playerList.appendChild(item);
+    playerCount.textContent = "0";
+    rosterKey = "";
   }
 
   function renderRoster(players, snapshot) {
@@ -127,7 +165,10 @@
       }
       rosterKey = key;
     }
-    teleport.disabled = remotePlayers.length === 0 || !target.value;
+
+    const canTeleport = !!snapshot.active && remotePlayers.length > 0 && !!target.value;
+    target.disabled = !snapshot.active || remotePlayers.length === 0;
+    teleport.disabled = !canTeleport;
 
     playerList.replaceChildren();
     for (const player of players) {
@@ -145,14 +186,20 @@
       item.append(main, status);
       playerList.appendChild(item);
     }
+    if (players.length === 0) {
+      const item = document.createElement("li");
+      item.className = "fe-empty";
+      item.textContent = "Er zijn nog geen spelers zichtbaar in deze kamer.";
+      playerList.appendChild(item);
+    }
     playerCount.textContent = String(players.length);
   }
 
   teleport.addEventListener("click", async () => {
     const api = window.__FRENCHESCAPE_TEST_API__;
     const chosen = target.value;
-    if (!api || !chosen) return;
-    const player = currentSnapshot?.players?.find((entry) => entry.id === chosen);
+    if (!api || !chosen || !currentSnapshot?.active) return;
+    const player = currentSnapshot.players?.find((entry) => entry.id === chosen);
     message.textContent = "Lokale positie wordt aangepast…";
     try {
       const result = await api.teleport(chosen);
@@ -168,18 +215,44 @@
     const api = window.__FRENCHESCAPE_TEST_API__;
     let snapshot = null;
     try { snapshot = api?.getSnapshot?.() || null; } catch { snapshot = null; }
-    if (!snapshot?.active || !snapshot.roomCode || !snapshot.playerId) {
-      panel.hidden = true;
-      reopen.hidden = true;
+
+    syncControlValues();
+
+    if (!snapshot) {
       currentSnapshot = null;
-      rosterKey = "";
+      panel.hidden = !panelOpen;
+      roomLabel.textContent = "Startscherm · geen actieve kamer";
+      noclip.disabled = true;
+      speed.disabled = true;
+      renderEmptyRoster("Start of join een kamer om spelers te zien");
+      if (lastSessionKey !== "none") {
+        message.textContent = "Lobby: de officiële game vereist een kamer-code. Lokale tools worden actief zodra je een spel start of joint.";
+      }
+      lastSessionKey = "none";
       return;
     }
+
     currentSnapshot = snapshot;
-    panel.hidden = dismissed;
-    reopen.hidden = !dismissed;
-    roomLabel.textContent = `Kamer ${snapshot.roomCode} · ${snapshot.isMonster ? "Warden" : "Overlever"}`;
+    panel.hidden = !panelOpen;
+    const modeNames = { versus: "Versus", coop: "Co-op" };
+    const mode = modeNames[snapshot.gameMode] || snapshot.gameMode || "Game";
+    const role = snapshot.isMonster ? "Warden" : "Overlever";
+    const phase = snapshot.active
+      ? (snapshot.gameState === "PAUSED" ? "gepauzeerd" : "actief")
+      : "lobby";
+    roomLabel.textContent = `Kamer ${snapshot.roomCode} · ${mode} · ${role} · ${phase}`;
+
+    noclip.disabled = false;
+    speed.disabled = false;
     renderRoster(Array.isArray(snapshot.players) ? snapshot.players : [], snapshot);
+
+    const sessionKey = `${snapshot.roomCode}:${snapshot.gameMode}:${snapshot.gameState}:${snapshot.playerId}`;
+    if (sessionKey !== lastSessionKey) {
+      message.textContent = snapshot.active
+        ? "Admin-tools actief voor jouw lokale avatar."
+        : "Kamer gevonden. Noclip en snelheid kun je alvast instellen; teleport wordt actief zodra de ronde start.";
+      lastSessionKey = sessionKey;
+    }
   }
 
   update();
@@ -189,6 +262,6 @@
     try {
       const snapshot = api?.getSnapshot?.();
       if (snapshot?.active) api.heartbeat?.();
-    } catch { /* De game blijft onafhankelijk van het testpanel functioneren. */ }
+    } catch { /* De game blijft onafhankelijk van het adminpanel functioneren. */ }
   }, 6000);
 })();

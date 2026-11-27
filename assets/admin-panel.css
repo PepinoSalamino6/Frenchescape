@@ -1,36 +1,41 @@
-#frenchescape-test-panel{position:fixed;z-index:99999;top:14px;right:14px;width:min(356px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;border:1px solid rgba(148,163,184,.32);border-radius:16px;background:rgba(9,14,24,.97);color:#e5edf8;box-shadow:0 18px 55px rgba(0,0,0,.48);font:13px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(16px)}
-#frenchescape-test-panel[hidden]{display:none}
-#frenchescape-test-panel *{box-sizing:border-box}
-#frenchescape-test-panel .fe-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(148,163,184,.17);background:linear-gradient(135deg,rgba(30,41,59,.92),rgba(15,23,42,.8))}
-#frenchescape-test-panel .fe-eyebrow{font-size:9px;font-weight:800;letter-spacing:.18em;color:#fbbf24}
-#frenchescape-test-panel .fe-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:#f8fafc}
-#frenchescape-test-panel .fe-room{margin-top:3px;color:#94a3b8;font-size:11px}
-#frenchescape-test-panel .fe-close{width:28px;height:28px;border:1px solid #334155;border-radius:8px;background:#1e293b;color:#cbd5e1;font-size:20px;line-height:1;cursor:pointer}
-#frenchescape-test-panel .fe-panel-body{display:grid;gap:15px;padding:14px 16px 16px}
-#frenchescape-test-panel .fe-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid #334155;border-radius:10px;background:rgba(30,41,59,.62);cursor:pointer}
-#frenchescape-test-panel strong{font-weight:750}
-#frenchescape-test-panel small{display:block;color:#94a3b8;font-size:10px}
-#frenchescape-test-panel input[type=checkbox]{width:17px;height:17px;accent-color:#f59e0b}
-#frenchescape-test-panel .fe-control{display:grid;gap:7px}
-#frenchescape-test-panel .fe-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#frenchescape-test-panel .fe-label-row strong{color:#fbbf24}
-#frenchescape-test-panel input[type=range]{width:100%;accent-color:#f59e0b;cursor:pointer}
-#frenchescape-test-panel .fe-range-labels{display:flex;justify-content:space-between;color:#64748b;font-size:10px}
-#frenchescape-test-panel select{width:100%;min-height:36px;border:1px solid #475569;border-radius:8px;background:#111827;color:#e5edf8;padding:7px 9px;font:inherit}
-#frenchescape-test-panel .fe-action{width:100%;min-height:36px;border:0;border-radius:8px;background:#f59e0b;color:#111827;font-weight:800;cursor:pointer}
-#frenchescape-test-panel .fe-action:disabled{background:#475569;color:#94a3b8;cursor:not-allowed}
-#frenchescape-test-panel .fe-message{min-height:16px;color:#fcd34d;font-size:11px}
-#frenchescape-test-panel .fe-player-section{display:grid;gap:7px;padding-top:11px;border-top:1px solid rgba(148,163,184,.18)}
-#frenchescape-test-panel .fe-players{display:grid;gap:5px;margin:0;padding:0;list-style:none;max-height:190px;overflow:auto}
-#frenchescape-test-panel .fe-players li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border:1px solid rgba(71,85,105,.6);border-radius:8px;background:rgba(15,23,42,.8)}
-#frenchescape-test-panel .fe-players li>span:first-child{min-width:0}
-#frenchescape-test-panel .fe-players strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-#frenchescape-test-panel .fe-players small{overflow-wrap:anywhere;font-size:9px}
-#frenchescape-test-panel .fe-status{flex:0 0 auto;max-width:112px;text-align:right;font-size:9px}
-#frenchescape-test-panel .fe-status.recent{color:#6ee7b7}
-#frenchescape-test-panel .fe-status.stale{color:#fbbf24}
-#frenchescape-test-panel .fe-footnote,#frenchescape-test-panel .fe-warning{margin:0;color:#94a3b8;font-size:10px;line-height:1.45}
-#frenchescape-test-panel .fe-warning{padding-top:8px;border-top:1px solid rgba(148,163,184,.15);color:#fca5a5}
-#fe-reopen-panel{position:fixed;z-index:100000;top:14px;right:14px;border:1px solid rgba(245,158,11,.55);border-radius:999px;background:#111827;color:#fbbf24;padding:9px 14px;font:700 12px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:pointer}
-#fe-reopen-panel[hidden]{display:none}
-@media(max-width:600px){#frenchescape-test-panel{top:auto;right:8px;bottom:8px;width:min(360px,calc(100vw - 16px));max-height:58vh}#fe-reopen-panel{top:auto;right:8px;bottom:8px}}
+#fe-version-badge{position:fixed;right:9px;bottom:7px;z-index:100001;pointer-events:none;user-select:none;color:rgba(226,232,240,.48);font:9px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.025em;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#frenchescape-admin-panel{position:fixed;z-index:99999;top:14px;right:14px;width:min(356px,calc(100vw - 28px));max-height:calc(100vh - 58px);overflow:auto;border:1px solid rgba(148,163,184,.32);border-radius:16px;background:rgba(9,14,24,.97);color:#e5edf8;box-shadow:0 18px 55px rgba(0,0,0,.48);font:13px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(16px)}
+#frenchescape-admin-panel[hidden]{display:none}
+#frenchescape-admin-panel *{box-sizing:border-box}
+#frenchescape-admin-panel button:disabled,#frenchescape-admin-panel input:disabled,#frenchescape-admin-panel select:disabled{opacity:.48;cursor:not-allowed}
+#frenchescape-admin-panel .fe-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(148,163,184,.17);background:linear-gradient(135deg,rgba(30,41,59,.92),rgba(15,23,42,.8))}
+#frenchescape-admin-panel .fe-eyebrow{font-size:9px;font-weight:800;letter-spacing:.18em;color:#fbbf24}
+#frenchescape-admin-panel .fe-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:#f8fafc;display:flex;align-items:center;gap:8px}
+#frenchescape-admin-panel .fe-shortcut{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(245,158,11,.45);border-radius:5px;padding:2px 6px;color:#fbbf24;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.04em}
+#frenchescape-admin-panel .fe-room{margin-top:3px;color:#94a3b8;font-size:11px}
+#frenchescape-admin-panel .fe-close{width:28px;height:28px;border:1px solid #334155;border-radius:8px;background:#1e293b;color:#cbd5e1;font-size:20px;line-height:1;cursor:pointer}
+#frenchescape-admin-panel .fe-panel-body{display:grid;gap:15px;padding:14px 16px 16px}
+#frenchescape-admin-panel .fe-lobby-note{display:grid;gap:4px;padding:9px 10px;border:1px solid rgba(245,158,11,.28);border-radius:9px;background:rgba(120,76,10,.12)}
+#frenchescape-admin-panel .fe-lobby-note strong{color:#fbbf24;font-size:11px}
+#frenchescape-admin-panel .fe-lobby-note span{color:#cbd5e1;font-size:10px;line-height:1.4}
+#frenchescape-admin-panel .fe-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid #334155;border-radius:10px;background:rgba(30,41,59,.62);cursor:pointer}
+#frenchescape-admin-panel strong{font-weight:750}
+#frenchescape-admin-panel small{display:block;color:#94a3b8;font-size:10px}
+#frenchescape-admin-panel input[type=checkbox]{width:17px;height:17px;accent-color:#f59e0b}
+#frenchescape-admin-panel .fe-control{display:grid;gap:7px}
+#frenchescape-admin-panel .fe-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#frenchescape-admin-panel .fe-label-row strong{color:#fbbf24}
+#frenchescape-admin-panel input[type=range]{width:100%;accent-color:#f59e0b;cursor:pointer}
+#frenchescape-admin-panel .fe-range-labels{display:flex;justify-content:space-between;color:#64748b;font-size:10px}
+#frenchescape-admin-panel select{width:100%;min-height:36px;border:1px solid #475569;border-radius:8px;background:#111827;color:#e5edf8;padding:7px 9px;font:inherit}
+#frenchescape-admin-panel .fe-action{width:100%;min-height:36px;border:0;border-radius:8px;background:#f59e0b;color:#111827;font-weight:800;cursor:pointer}
+#frenchescape-admin-panel .fe-action:disabled{background:#475569;color:#94a3b8;cursor:not-allowed}
+#frenchescape-admin-panel .fe-message{min-height:16px;color:#fcd34d;font-size:11px}
+#frenchescape-admin-panel .fe-player-section{display:grid;gap:7px;padding-top:11px;border-top:1px solid rgba(148,163,184,.18)}
+#frenchescape-admin-panel .fe-players{display:grid;gap:5px;margin:0;padding:0;list-style:none;max-height:190px;overflow:auto}
+#frenchescape-admin-panel .fe-players li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border:1px solid rgba(71,85,105,.6);border-radius:8px;background:rgba(15,23,42,.8)}
+#frenchescape-admin-panel .fe-players li>span:first-child{min-width:0}
+#frenchescape-admin-panel .fe-players strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+#frenchescape-admin-panel .fe-players small{overflow-wrap:anywhere;font-size:9px}
+#frenchescape-admin-panel .fe-status{flex:0 0 auto;max-width:112px;text-align:right;font-size:9px}
+#frenchescape-admin-panel .fe-status.recent{color:#6ee7b7}
+#frenchescape-admin-panel .fe-status.stale{color:#fbbf24}
+#frenchescape-admin-panel .fe-players .fe-empty{display:block;color:#94a3b8;font-size:10px;text-align:center;padding:10px}
+#frenchescape-admin-panel .fe-footnote,#frenchescape-admin-panel .fe-warning{margin:0;color:#94a3b8;font-size:10px;line-height:1.45}
+#frenchescape-admin-panel .fe-warning{padding-top:8px;border-top:1px solid rgba(148,163,184,.15);color:#fca5a5}
+@media(max-width:600px){#frenchescape-admin-panel{top:auto;right:8px;bottom:30px;width:min(360px,calc(100vw - 16px));max-height:58vh}#fe-version-badge{right:7px;bottom:7px}}
