@@ -1,29 +1,22 @@
-# Trollmenu – testmodus
+# Testpanel — Frenchescape
 
-Deze GitHub Pages-versie bevat de bestaande statische gamebuild met de opt-in testlaag. De oorspronkelijke spelbestanden en stylesheet zijn behouden; de testlaag is toegevoegd in de JavaScript-bundle.
+Open de GitHub Pages-versie met `?testmenu=1`. Het panel wordt tijdens gameplay in een multiplayerkamer zichtbaar.
 
-## Openen
+## Bediening
 
-Voeg `?testmenu=1` toe aan de gepubliceerde URL. Voorbeeld:
+- Noclip aan/uit voor de eigen lokaal bestuurde avatar.
+- Snelheid van 1× tot 10×.
+- Kies een andere speler en teleporteer uitsluitend je eigen avatar naar diens waargenomen positie.
+- Bekijk de spelers in de kamer, met naam, ID, rol en relatieve `lastSeen`-tijd.
 
-`https://<gebruikersnaam>.github.io/<repository>/?testmenu=1`
+## Online-status
 
-Het menu wordt automatisch zichtbaar zodra een actieve game start. Zonder deze parameter blijft het verborgen.
+De originele survivor-client vernieuwt `lastSeen` tijdens de game ongeveer iedere seconde. De originele Warden-client schrijft zijn positie apart op room-niveau, waardoor diens spelersrecord niet automatisch een actuele `lastSeen` krijgt. Een oude waarde wordt daarom niet als “offline” weergegeven. Dit panel vernieuwt de eigen `lastSeen` iedere 6 seconden.
 
-## Ondersteunde modi en functies
+## Firebase-regels
 
-In de aangeleverde gamebuild zijn `versus` (Jachtmodus) en `coop` de multiplayer-spelmodi. Het testmenu is alleen actief tijdens gameplay in deze modi.
-
-- Deelnemerslijst uit de bestaande kamerdata met een indicatie op basis van `lastSeen` (heartbeat).
-- **Teleport** verplaatst alleen jouw eigen avatar naar de actuele positie van de gekozen deelnemer.
-- Bewegingssnelheid voor je eigen avatar: 1,0× tot 3,0×.
-- No-clip voor je eigen lokale besturing.
-- De game gebruikt de bestaande multiplayerpositie-sync om je avatarpositie door te geven.
+De gamebundle toont bij `PERMISSION_DENIED` een voorbeeld met zeer ruime lees-/schrijfrechten voor `rooms`. Dat is uitsluitend helptekst en zegt niets over de daadwerkelijke regels. Neem die regels niet over in Firebase Console; daardoor zouden alle kamers publiek wijzigbaar kunnen worden.
 
 ## Bewuste grenzen
 
-Er zijn geen functies toegevoegd om andere spelers op afstand te verplaatsen of uit te schakelen, geen automatische overwinning en geen kunstmatige/infinite scores. De meegeleverde website is een statische browserbuild zonder afzonderlijke, gecontroleerde beheerdersbackend. Zulke acties veilig afdwingen vereist server-side autorisatie en passende Firebase Security Rules/Cloud Functions.
-
-## Hosting
-
-Deze map is bedoeld om rechtstreeks de repository-root te worden. De GitHub Pages-instructies staan in `README.md`. De multiplayer-backend blijft Firebase; GitHub Pages host alleen de frontendbestanden.
+Geen Bring, Kill, Auto Win, Infinite Points of andere acties op andermans spelerdata. Het panel heeft geen server-side autorisatie en is geen veilig beheerderssysteem. Het verandert alleen de lokale bediening en de positie van de eigen avatar via bestaande game-updates.
