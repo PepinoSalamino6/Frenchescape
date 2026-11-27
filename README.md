@@ -1,30 +1,23 @@
-# Frenchescape – GitHub Pages repository
+# Frenchescape — GitHub Pages build
 
-Dit archief is ingericht als de **inhoud van de repository-root**. De game staat direct op `index.html`; je hoeft geen submap `frenchescape.ai.studio` te openen.
+This repository keeps the original Frenchescape frontend and its existing Firebase Realtime Database multiplayer connection. The optional test/admin panel is only included in this GitHub-hosted copy and is opened with `?testmenu=1`.
 
-## Rechtstreeks hosten met GitHub Pages
+## Included controls
 
-1. Pak deze ZIP uit op je computer.
-2. Upload **alle bestanden en mappen ín** de uitgepakte map naar de root van je GitHub-repository (dus `index.html` en `assets/` moeten direct zichtbaar zijn op het hoogste niveau).
-3. Commit/push naar de branch `main`.
-4. Open **Settings → Pages** in GitHub.
-5. Kies **Deploy from a branch**, selecteer `main` en map `/(root)`, en sla op.
-6. Na de Pages-deploy staat de site op `https://<gebruikersnaam>.github.io/<repository>/`.
+- **Noclip:** disables local wall collision for your own character.
+- **Movement speed:** adjusts your own movement speed from 1× to 10×.
+- **Teleport:** moves your own character to the currently observed position of another player in the same room.
 
-Upload de ZIP niet als één los bestand naar de repository: GitHub Pages pakt die ZIP niet automatisch uit. Upload de uitgepakte inhoud.
+The controls use the existing game state and the original player-position update path. They do not create a new backend or change the original website. Other players should receive your updated position through the existing multiplayer sync.
 
-## Testmenu
+## Important limitations
 
-Open de gepubliceerde site met `?testmenu=1`, bijvoorbeeld:
+This is a client-side modification, not a secured administrator system. The panel is hidden on the original website because that website's files are not changed; anyone who discovers the GitHub copy's `?testmenu=1` switch can open it. Teleport depends on the target player's current position being available to this client and on the existing position write being accepted. No claim is made that actions against other players are supported.
 
-`https://<gebruikersnaam>.github.io/<repository>/?testmenu=1`
+## Open the panel
 
-Het testmenu opent tijdens actieve gameplay in de ondersteunde multiplayer-spelmodi. Zonder die parameter blijft het verborgen. Meer informatie staat in [TROLLMENU_TESTMODUS.md](TROLLMENU_TESTMODUS.md).
+Open the GitHub Pages site and add `?testmenu=1` to the URL. Example:
 
-## Multiplayer / Firebase
+`https://pepinosalamino6.github.io/Frenchescape/?testmenu=1`
 
-De bestaande Firebase Realtime Database-configuratie in de aangeleverde clientbuild is behouden. GitHub Pages host alleen de statische bestanden; het vervangt of beheert de Firebase-backend niet. Als Firebase Authentication op de nieuwe Pages-host een domeinmelding geeft, moet de GitHub Pages-hostnaam in Firebase Console bij de toegestane domeinen worden toegevoegd. Databasebeveiligingsregels blijven bepalend voor welke clients gegevens mogen lezen of wijzigen.
-
-## Bekende beperking van de aangeleverde ZIP
-
-De bron-ZIP bevatte geen `assets/aistudio/`-afbeeldingsbestanden, terwijl de app zes van zulke afbeeldingen aanroept. De verwijzingen zijn relatief gemaakt zodat ze op een GitHub Pages-projectsite correct naar de repository verwijzen, maar de zes ontbrekende originele bestanden moeten nog uit de oorspronkelijke projectbron worden toegevoegd. De lijst staat in `assets/aistudio/ONTBREKENDE_BRONBESTANDEN.txt`.
+The original multiplayer room code and Firebase project are retained, so players on the original site and this copy can use the same rooms, provided the original Firebase project continues accepting the same client connections.

@@ -1,0 +1,48 @@
+TERMUX — UPLOADEN NAAR GITHUB PAGES
+
+1. Zet Frenchescape_GitHubPages.zip in de map Downloads.
+2. Open Termux en voer uit:
+
+pkg update -y && pkg upgrade -y
+pkg install git gh unzip -y
+termux-setup-storage
+
+3. GitHub CLI-login (overslaan als je al ingelogd bent):
+
+gh auth login
+
+4. Pak het project uit en maak de repository:
+
+cd ~/storage/downloads
+rm -rf Frenchescape_GitHubPages
+unzip -o Frenchescape_GitHubPages.zip
+cd Frenchescape_GitHubPages
+
+git config --global user.name "PepinoSalamino6"
+git config --global user.email "pepijn.cooreman@gmail.com"
+git init
+git branch -M main
+git add -A
+git commit -m "Deploy Frenchescape GitHub Pages"
+gh repo create Frenchescape --public --source=. --remote=origin --push
+
+5. Zet GitHub Pages aan:
+
+Open:
+https://github.com/PepinoSalamino6/Frenchescape/settings/pages
+
+Bij Build and deployment kies je:
+- Source: Deploy from a branch
+- Branch: main
+- Folder: /(root)
+
+Klik Save. Daarna is de site normaal bereikbaar via:
+https://pepinosalamino6.github.io/Frenchescape/
+
+Met het paneel:
+https://pepinosalamino6.github.io/Frenchescape/?testmenu=1
+
+Als de repository Frenchescape al bestaat en gh repo create een fout geeft, gebruik dan in de projectmap:
+
+git remote add origin https://github.com/PepinoSalamino6/Frenchescape.git
+git push -u origin main
