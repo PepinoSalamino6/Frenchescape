@@ -1,0 +1,24 @@
+FRENCHESCAPE ADMIN 2.2.0 — UPDATE
+=================================
+
+1. Pak dit ZIP-bestand uit in je bestaande projectmap:
+   Frenchescape_ADMIN_2.1.0_PUSH_READY\Frenchescape_ADMIN_2.1.0
+
+2. Laat bestaande bestanden overschrijven wanneer Windows daarom vraagt.
+3. Verwijder of vervang de map .git NIET.
+4. Open PowerShell in de projectmap en voer uit (de JavaScript-syntaxis is al gecontroleerd):
+
+   git diff --check
+   git status --short --branch
+   git add assets/admin-panel.js assets/admin-panel.css index.html README.md README_ADMIN_2.2.0_NL.txt UPDATE_2.2.0_INSTRUCTIES.txt
+   git commit -m "Frenchescape Admin 2.2.0 player controls"
+   git push origin main
+
+De Players-tab toont vier acties per speler: Teleport, Bring, Freeze en Possess.
+Freeze en Possess zijn toggles die per speler hun AAN/UIT-status tonen.
+
+Let op: Teleport verplaatst jouw avatar naar de doelspeler. Bring schrijft de
+positie van de doelspeler naar jouw positie. Freeze en Possess schrijven
+periodiek posities naar Realtime Database. De eigen gameclient van een
+medespeler kan die updates overschrijven. Possess is positiebesturing en geen
+volledige overdracht van toetsen, interacties of animaties.

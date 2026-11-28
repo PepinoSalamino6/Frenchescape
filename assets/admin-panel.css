@@ -79,3 +79,20 @@
 #frenchescape-admin-panel .fe-link{justify-self:start;padding:0;border:0;background:transparent;color:#94a3b8;font:10px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 #frenchescape-admin-panel .fe-capability-list{display:grid;gap:7px;margin:0;padding-left:17px;color:#94a3b8;font-size:9px;line-height:1.45}
 @media(max-width:600px){#frenchescape-admin-panel{top:7px;right:7px;bottom:25px;width:calc(100vw - 14px);height:auto;max-height:calc(100vh - 38px)}#fe-version-badge{right:7px;bottom:7px}#frenchescape-admin-panel .fe-tabs button{font-size:9px;padding:7px 1px}}
+
+
+/* Admin 2.2.0: inline player action rows */
+#frenchescape-admin-panel .fe-players{max-height:430px;gap:7px}
+#frenchescape-admin-panel .fe-player-card{display:grid;gap:7px;padding:8px}
+#frenchescape-admin-panel .fe-player-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+#frenchescape-admin-panel .fe-player-identity{display:grid;gap:2px;min-width:0}
+#frenchescape-admin-panel .fe-player-identity strong{display:block;color:#f8fafc;font-size:10px;overflow-wrap:anywhere}
+#frenchescape-admin-panel .fe-player-identity small{font-size:8px;overflow-wrap:anywhere}
+#frenchescape-admin-panel .fe-player-seen{flex:0 0 auto;text-align:right;font-size:8px}
+#frenchescape-admin-panel .fe-player-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#frenchescape-admin-panel .fe-player-action{min-width:0;min-height:31px;padding:5px 3px;border:1px solid #475569;border-radius:7px;background:#1e293b;color:#e2e8f0;font:750 9px/1.15 system-ui,sans-serif;cursor:pointer;white-space:normal}
+#frenchescape-admin-panel .fe-player-action:hover:not(:disabled){border-color:#f59e0b;color:#fde68a}
+#frenchescape-admin-panel .fe-player-action[data-active="true"]{border-color:rgba(52,211,153,.65);background:rgba(6,78,59,.4);color:#a7f3d0}
+#frenchescape-admin-panel #fe-remote-status[data-kind="success"]{color:#6ee7b7}
+#frenchescape-admin-panel #fe-remote-status[data-kind="error"]{color:#fca5a5}
+@media(max-width:390px){#frenchescape-admin-panel .fe-player-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
