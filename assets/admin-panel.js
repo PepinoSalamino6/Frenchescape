@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const VERSION = "1.9.0";
+  const VERSION = "2.1.0";
+  const GAME_DATABASE_URL = "https://francais-escaperoom-default-rtdb.europe-west1.firebasedatabase.app";
   const ADMIN_EMAILS = new Set([
     "pepijn.coo@gmail.com",
     "pepijn.cooreman@gmail.com",
@@ -70,6 +71,7 @@
   let presetWriteInProgress = false;
   let presetSyncPromise = null;
   let presetsLoadedForUid = "";
+  const remoteControl = { mode: "off", playerId: "", timer: null, busy: false, fixed: null, roomCode: "" };
 
   const badge = document.createElement("div");
   badge.id = "fe-version-badge";
@@ -137,7 +139,16 @@
           <div class="fe-section-title">Teleport</div>
           <div id="fe-selected-info" class="fe-muted">Selecteer een speler om details te zien.</div>
           <button id="fe-teleport" class="fe-action" type="button" disabled>Naar speler</button>
-          <p class="fe-helper">Verplaatst alleen jouw avatar.</p>
+          <p class="fe-helper">Verplaatst alleen jouw avatar via de bestaande gamebridge.</p>
+        </div>
+        <div class="fe-card" id="fe-remote-actions">
+          <div class="fe-section-title">Beheeracties op geselecteerde speler <span class="fe-pill">Realtime database</span></div>
+          <div class="fe-button-grid">
+            <button id="fe-bring-player" class="fe-secondary" type="button" disabled>Bring to me</button>
+            <button id="fe-possess-player" class="fe-secondary" type="button" disabled>Possess starten</button>
+          </div>
+          <label class="fe-toggle-row"><span><strong>Freeze geselecteerde speler</strong><small>Blijft de opgeslagen positie opnieuw naar de database schrijven totdat je Freeze uitzet.</small></span><input id="fe-freeze-player" type="checkbox" disabled></label>
+          <p id="fe-remote-status" class="fe-helper">Kies een andere speler. Bring schrijft een eenmalige positie. Freeze herhaalt de laatste positie; Possess spiegelt jouw positie naar de geselecteerde speler.</p>
         </div>
       </section>
 
@@ -170,8 +181,13 @@
           <p class="fe-helper">Alleen jouw client.</p>
         </div>
         <div class="fe-card">
-          <div class="fe-section-title">Serveracties</div>
-          <p class="fe-helper">Niet beschikbaar.</p>
+          <div class="fe-section-title">Franse vragen</div>
+          <label class="fe-toggle-row"><span><strong>Automatische antwoorden in live wedstrijden</strong><small>Niet beschikbaar: de overlay krijgt geen ondersteund vraag-/antwoord-event.</small></span><input id="fe-french-auto-answer" type="checkbox" disabled></label>
+          <p class="fe-helper">Ik voeg geen functie toe die een live wedstrijdvraag overslaat of een niet gegeven antwoord als juist naar de database schrijft. Voor ontwikkeltests kan de game-eigenaar een afzonderlijke privé-oefenmodus met testgegevens aanbieden.</p>
+        </div>
+        <div class="fe-card">
+          <div class="fe-section-title">Serverbeheer</div>
+          <p class="fe-helper">Deze acties schrijven via de bestaande Realtime Database REST-interface. Possess spiegelt positie en is geen volledige overdracht van toetsen, interacties of animaties.</p>
         </div>
       </section>
 
@@ -274,6 +290,7 @@
   }
 
   function closePanelForUnauthenticatedUser() {
+    stopRemoteControl("Remote bediening gestopt omdat de admin-sessie is gesloten.");
     panelOpen = false;
     awaitingHotkey = false;
     panel.hidden = true;
@@ -498,6 +515,7 @@
       selectedPlayerId = "";
       $("#fe-selected-info").textContent = "Selecteer een speler om details te zien.";
       $("#fe-teleport").disabled = true;
+      updateRemoteControls();
       return;
     }
 
@@ -525,6 +543,9 @@
       seen.textContent = formatLastSeen(player.lastSeen);
       button.append(details, seen);
       button.addEventListener("click", () => {
+        if (remoteControl.mode !== "off" && remoteControl.playerId !== player.id) {
+          stopRemoteControl("Remote bediening gestopt omdat je een andere speler selecteerde.");
+        }
         selectedPlayerId = player.id;
         const isSelf = player.id === snapshot?.playerId;
         $("#fe-selected-info").textContent = `${player.nickname} · ${player.role} · ${player.id}${isSelf ? " · dit ben jij" : ""}`;
@@ -538,6 +559,7 @@
     $("#fe-teleport").disabled = !snapshot?.active || !selected || selected.id === snapshot.playerId ||
       typeof getBridge()?.teleport !== "function";
     if (!selected) $("#fe-selected-info").textContent = "Selecteer een speler om details te zien.";
+    updateRemoteControls();
   }
 
   function renderSnapshot(snapshot) {
@@ -548,6 +570,9 @@
     const role = latestSnapshot?.isMonster ? "Warden" : latestSnapshot ? "Vluchter" : "—";
     const self = connected ? players.find(player => player.id === latestSnapshot.playerId) : null;
     const connectionStatus = connected ? "Verbonden" : "Geen gamesessie";
+    if (remoteControl.mode !== "off" && (!connected || remoteControl.roomCode !== roomCode || !latestSnapshot?.active)) {
+      stopRemoteControl("Remote bediening gestopt: actieve lobby niet meer beschikbaar.");
+    }
     if (connectionStatus !== lastConnectionStatus) {
       lastConnectionStatus = connectionStatus;
       setMessage(connectionStatus);
@@ -867,6 +892,188 @@
     $("#fe-preset-rename").disabled = !valid;
   }
 
+  function databaseUrl(parts) {
+    const path = parts.map(part => encodeURIComponent(String(part))).join("/");
+    return `${GAME_DATABASE_URL}/${path}.json`;
+  }
+
+  async function readGameNode(parts) {
+    const response = await fetch(databaseUrl(parts), { method: "GET", cache: "no-store" });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error(`Database lezen mislukt (${response.status})${detail ? `: ${detail.slice(0, 180)}` : ""}`);
+    }
+    return response.json();
+  }
+
+  async function patchGameNode(parts, values) {
+    const response = await fetch(databaseUrl(parts), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify(values)
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error(`Database schrijven geweigerd (${response.status})${detail ? `: ${detail.slice(0, 180)}` : ""}`);
+    }
+    return true;
+  }
+
+  function playerDatabasePath(snapshot, player) {
+    if (!snapshot?.roomCode || !player?.id) throw new Error("Lobby of speler ontbreekt.");
+    if (player.id === snapshot.monsterPlayerId || player.role === "Warden") {
+      return ["rooms", snapshot.roomCode, "monster"];
+    }
+    return ["rooms", snapshot.roomCode, "players", player.id];
+  }
+
+  function selfDatabasePath(snapshot) {
+    if (!snapshot?.roomCode || !snapshot?.playerId) throw new Error("Eigen gamesessie ontbreekt.");
+    return snapshot.isMonster
+      ? ["rooms", snapshot.roomCode, "monster"]
+      : ["rooms", snapshot.roomCode, "players", snapshot.playerId];
+  }
+
+  function selectedRemotePlayer() {
+    const snapshot = latestSnapshot;
+    if (!snapshot?.active) throw new Error("Er is geen actieve match.");
+    const player = getPlayers(snapshot).find(item => item.id === selectedPlayerId);
+    if (!player) throw new Error("Selecteer eerst een speler in jouw huidige lobby.");
+    if (player.id === snapshot.playerId) throw new Error("Je kunt deze actie niet op jezelf uitvoeren.");
+    return player;
+  }
+
+  function setRemoteStatus(message, kind = "info") {
+    const element = $("#fe-remote-status");
+    element.textContent = message;
+    element.dataset.kind = kind;
+  }
+
+  function stopRemoteControl(message = "Remote bediening gestopt.") {
+    if (remoteControl.timer !== null) globalThis.clearInterval(remoteControl.timer);
+    remoteControl.timer = null;
+    remoteControl.mode = "off";
+    remoteControl.playerId = "";
+    remoteControl.roomCode = "";
+    remoteControl.fixed = null;
+    remoteControl.busy = false;
+    $("#fe-freeze-player").checked = false;
+    $("#fe-possess-player").textContent = "Possess starten";
+    setRemoteStatus(message);
+  }
+
+  function updateRemoteControls() {
+    const player = getPlayers(latestSnapshot).find(item => item.id === selectedPlayerId);
+    const valid = !!latestSnapshot?.active && !!player && player.id !== latestSnapshot.playerId;
+    $("#fe-bring-player").disabled = !valid;
+    $("#fe-freeze-player").disabled = !valid && remoteControl.mode !== "freeze";
+    $("#fe-possess-player").disabled = !valid && remoteControl.mode !== "possess";
+    $("#fe-freeze-player").checked = remoteControl.mode === "freeze";
+    $("#fe-possess-player").textContent = remoteControl.mode === "possess" ? "Possess stoppen" : "Possess starten";
+  }
+
+  async function bringSelectedPlayer() {
+    try {
+      const target = selectedRemotePlayer();
+      if (remoteControl.mode !== "off") stopRemoteControl("Actieve bediening gestopt voor Bring.");
+      const snapshot = latestSnapshot;
+      const selfPath = selfDatabasePath(snapshot);
+      const selfRecord = await readGameNode(selfPath);
+      const x = Number(snapshot.position?.x ?? selfRecord?.x);
+      const y = Number(snapshot.position?.y ?? selfRecord?.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Jouw huidige positie is niet beschikbaar.");
+      const targetPath = playerDatabasePath(snapshot, target);
+      const update = { x: Math.round(x), y: Math.round(y) };
+      if (Number.isFinite(Number(selfRecord?.angle))) update.angle = Number(selfRecord.angle);
+      await patchGameNode(targetPath, update);
+      setRemoteStatus(`${target.nickname} is naar jouw huidige positie verplaatst.`, "success");
+      setMessage(`Bring uitgevoerd voor ${target.nickname}.`, "success");
+    } catch (error) {
+      setRemoteStatus(error.message || String(error), "error");
+      setMessage(`Bring mislukt: ${error.message || String(error)}`, "error");
+    }
+  }
+
+  async function startFreeze() {
+    try {
+      const target = selectedRemotePlayer();
+      if (remoteControl.mode !== "off") stopRemoteControl("Vorige remote bediening gestopt.");
+      const snapshot = latestSnapshot;
+      const path = playerDatabasePath(snapshot, target);
+      const record = await readGameNode(path);
+      const x = Number(record?.x ?? target.x);
+      const y = Number(record?.y ?? target.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("De huidige positie van de speler is niet beschikbaar.");
+      const fixed = { x: Math.round(x), y: Math.round(y) };
+      if (Number.isFinite(Number(record?.angle))) fixed.angle = Number(record.angle);
+      remoteControl.mode = "freeze";
+      remoteControl.playerId = target.id;
+      remoteControl.roomCode = snapshot.roomCode;
+      remoteControl.fixed = fixed;
+      remoteControl.busy = false;
+      $("#fe-freeze-player").checked = true;
+      updateRemoteControls();
+      setRemoteStatus(`Freeze actief op x ${fixed.x}, y ${fixed.y}. Schakel de toggle uit om te stoppen.`, "success");
+      remoteControl.timer = globalThis.setInterval(async () => {
+        if (remoteControl.mode !== "freeze" || remoteControl.busy) return;
+        if (latestSnapshot?.roomCode !== remoteControl.roomCode || !getPlayers(latestSnapshot).some(item => item.id === remoteControl.playerId)) {
+          stopRemoteControl("Freeze gestopt: speler heeft de lobby verlaten of de lobby is gewijzigd.");
+          return;
+        }
+        remoteControl.busy = true;
+        try {
+          await patchGameNode(path, remoteControl.fixed);
+        } catch (error) {
+          stopRemoteControl(`Freeze gestopt door databasefout: ${error.message || String(error)}`);
+        } finally {
+          remoteControl.busy = false;
+        }
+      }, 120);
+    } catch (error) {
+      $("#fe-freeze-player").checked = false;
+      setRemoteStatus(error.message || String(error), "error");
+      setMessage(`Freeze niet gestart: ${error.message || String(error)}`, "error");
+    }
+  }
+
+  function startPossess() {
+    try {
+      const target = selectedRemotePlayer();
+      if (remoteControl.mode !== "off") stopRemoteControl("Vorige remote bediening gestopt.");
+      const snapshot = latestSnapshot;
+      const path = playerDatabasePath(snapshot, target);
+      remoteControl.mode = "possess";
+      remoteControl.playerId = target.id;
+      remoteControl.roomCode = snapshot.roomCode;
+      remoteControl.busy = false;
+      updateRemoteControls();
+      setRemoteStatus(`Possess actief: ${target.nickname} volgt jouw positie. Beweeg met je eigen gamebesturing.`, "success");
+      remoteControl.timer = globalThis.setInterval(async () => {
+        if (remoteControl.mode !== "possess" || remoteControl.busy) return;
+        const live = getLiveSnapshot();
+        if (!live?.active || live.roomCode !== remoteControl.roomCode || !getPlayers(live).some(item => item.id === remoteControl.playerId)) {
+          stopRemoteControl("Possess gestopt: sessie, lobby of speler is niet meer beschikbaar.");
+          return;
+        }
+        const x = Number(live.position?.x);
+        const y = Number(live.position?.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        remoteControl.busy = true;
+        try {
+          await patchGameNode(path, { x: Math.round(x), y: Math.round(y) });
+        } catch (error) {
+          stopRemoteControl(`Possess gestopt door databasefout: ${error.message || String(error)}`);
+        } finally {
+          remoteControl.busy = false;
+        }
+      }, 120);
+    } catch (error) {
+      setRemoteStatus(error.message || String(error), "error");
+      setMessage(`Possess niet gestart: ${error.message || String(error)}`, "error");
+    }
+  }
+
   async function teleportToSelectedPlayer() {
     const player = getPlayers(latestSnapshot).find(item => item.id === selectedPlayerId);
     if (!player) {
@@ -897,6 +1104,7 @@
   }
 
   $("#fe-hide").addEventListener("click", () => {
+    stopRemoteControl("Remote bediening gestopt omdat het paneel werd gesloten.");
     panelOpen = false;
     panel.hidden = true;
   });
@@ -910,6 +1118,15 @@
     $("#fe-speed-value").textContent = `${state.speed}×`;
   });
   $("#fe-teleport").addEventListener("click", teleportToSelectedPlayer);
+  $("#fe-bring-player").addEventListener("click", bringSelectedPlayer);
+  $("#fe-freeze-player").addEventListener("change", event => {
+    if (event.target.checked) void startFreeze();
+    else if (remoteControl.mode === "freeze") stopRemoteControl("Freeze uitgeschakeld.");
+  });
+  $("#fe-possess-player").addEventListener("click", () => {
+    if (remoteControl.mode === "possess") stopRemoteControl("Possess uitgeschakeld.");
+    else startPossess();
+  });
 
   hotkeyButton.addEventListener("click", () => {
     awaitingHotkey = true;
@@ -1065,12 +1282,13 @@
       return;
     }
     if (panelOpen) {
+      stopRemoteControl("Remote bediening gestopt omdat het paneel werd gesloten.");
       panelOpen = false;
       panel.hidden = true;
       return;
     }
     loginRequested = true;
-    void verifyAdminUser(adminUser);
+    void verifyGoogleAdminUser(adminUser);
   }, true);
 
   function refreshFromGame() {
@@ -1086,6 +1304,7 @@
 
   globalThis.setInterval(refreshFromGame, 1200);
   globalThis.addEventListener("beforeunload", () => {
+    stopRemoteControl("Pagina gesloten.");
     state.noclip = false;
     state.speed = 1;
   });

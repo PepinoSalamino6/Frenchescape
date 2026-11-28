@@ -1,53 +1,34 @@
-# Frenchescape — bestaande game met lokale admin-overlay
+# Frenchescape — Admin-overlay 2.1.0
 
-Dit is de bestaande statische Frenchescape-build. De originele gamebundels en
-game-CSS blijven behouden. De afzonderlijke overlay wordt geladen vanuit
-`index.html` en opent/sluit standaard met **F9**.
+Dit is de bestaande statische Frenchescape-build met de afzonderlijke admin-overlay. De originele gamebundels blijven behouden. Het panel opent/sluit standaard met **F9**.
 
-## Admin-overlay 1.9.0
+## Admin-overlay 2.1.0
 
-De admin-login gebruikt uitsluitend Google. Alleen de drie expliciet
-toegestane Google-accounts krijgen toegang. Zie
-[README_ADMIN_1.9.0_NL.txt](README_ADMIN_1.9.0_NL.txt) voor de vereiste Firebase-
-instellingen en Firestore-regels.
+De overlay gebruikt Google-login voor het adminpanel. De toegestane accounts staan in `assets/admin-panel.js`. De adminlogin is gescheiden van de game-database.
 
-Zie [README_ADMIN_1.8.0_NL.txt](README_ADMIN_1.8.0_NL.txt) voor de vorige
-functies en grenzen. [README_ADMIN_1.7.0_NL.txt](README_ADMIN_1.7.0_NL.txt)
-beschrijft de vorige versie.
-[README_ADMIN_1.6.0_NL.txt](README_ADMIN_1.6.0_NL.txt) en oudere versies
-beschrijven eerdere releases.
-[README_ADMIN_1.4.0_NL.txt](README_ADMIN_1.4.0_NL.txt) en
-[README_ADMIN_1.3.0_NL.txt](README_ADMIN_1.3.0_NL.txt) zijn oudere versies.
+### Spelersacties
+- **Naar speler** verplaatst jouw eigen avatar via de bestaande gamebridge.
+- **Bring to me** schrijft jouw huidige positie eenmalig naar de databasepositie van de geselecteerde speler.
+- **Freeze** leest de huidige positie van de geselecteerde speler en schrijft die positie iedere 120 ms opnieuw totdat je de toggle uitschakelt.
+- **Possess** spiegelt jouw eigen x/y-positie iedere 120 ms naar de geselecteerde speler. Dit is geen volledige overname van toetsen, interacties of animaties.
 
-De overlay haalt de huidige sessie en gedeelde spelersinformatie op via de
-gamebridge die de geladen gamebundel zelf blootstelt. Een apart Firebase-
-project verzorgt de Google-adminlogin en cloudpresets; de overlay schrijft niet
-naar de game-database.
+Bring, Freeze en Possess gebruiken de Firebase Realtime Database REST-interface van de bestaande game. Er is geen aparte API-server nodig als de database de acties toestaat. Als de database de toegang weigert, toont het panel de fout. De actieve gameclient kan zelf ook positie-updates blijven sturen; daardoor kunnen Freeze en Possess conflicteren met de normale client.
 
-## Bestaande projectbeperkingen
+### Technische databasepaden
+- Gewone spelers: `/rooms/{ROOMCODE}/players/{PLAYERID}`
+- Warden: `/rooms/{ROOMCODE}/monster`
+- Firebase-project: `francais-escaperoom`
 
-- De gamebundel bevat de publieke Firebase-clientconfiguratie en interne
-  Realtime Database-functies. De auth- en database-instanties zijn niet als
-  algemene overlay-API beschikbaar.
-- De overlay gebruikt het afzonderlijke Firebase-project
-  `admin-panel-c0fd6` voor de admin-login en uitsluitend voor het opslaan van
-  adminpresets. Dit verleent geen toegang tot de game-database.
-- De gamebundel bevat ook `/api/auth/*` en `/api/account/*`-requests. Deze map
-  bevat geen serverroutes; GitHub Pages kan ze niet uitvoeren.
-- Er is geen openbare lobby-index of beveiligde admin-API aangetroffen.
-- De overlay kan geen currency of posities van andere accounts wijzigen.
-  Daarvoor is een server nodig die adminrechten controleert en wijzigingen
-  valideert en auditt; de gewone gameclient of een gedeelde paginalink verleent
-  die rechten niet. Zie de backendgrenzen in
-  [README_ADMIN_1.9.0_NL.txt](README_ADMIN_1.9.0_NL.txt).
-- Een oudere testpanelnotitie staat in [TROLLMENU_TESTMODUS.md](TROLLMENU_TESTMODUS.md);
-  die beschrijft de eerdere testbuild, niet de mogelijkheden van overlay 1.4.0.
-- Een inventaris van zes ontbrekende, originele studieafbeeldingen staat in
-  [assets/aistudio/ONTBREKENDE_BRONBESTANDEN.txt](assets/aistudio/ONTBREKENDE_BRONBESTANDEN.txt).
+De overlay gebruikt daarnaast het afzonderlijke Firebase-project `admin-panel-c0fd6` voor adminlogin en cloudsynchronisatie van presets. Dit verleent op zichzelf geen toegang tot de game-database.
+
+## Grenzen
+- De gamebridge toont de huidige lobby en spelers, maar bevat geen globale index om alle open lobbies te ontdekken.
+- De huidige bridge biedt geen event om live Franse vragen automatisch te beantwoorden.
+- Possess is momenteel positie-mirroring; echte volledige besturing vereist input-routing in de gameclient.
+- Freeze en Possess stoppen automatisch bij het sluiten van het paneel, het verlaten van de lobby, het verdwijnen van de speler of een databasefout.
+
+Zie `README_ADMIN_2.1.0_NL.txt`, `DATABASE_ARCHITECTUUR_NL.txt` en `ADMIN_BACKEND_CONTRACT_2.0_NL.md` voor details.
 
 ## Publiceren
 
-Voer [PUSH_TO_GITHUB.bat](PUSH_TO_GITHUB.bat) uit vanuit Windows om de
-gedocumenteerde overlaybestanden naar `PepinoSalamino6/Frenchescape` op branch
-`main` te committen en te pushen. Het script force-pusht niet en verandert
-geen andere repositorybestanden.
+Voer `PUSH_TO_GITHUB.bat` uit vanuit Windows of gebruik Git om de gewijzigde bestanden te committen en naar `main` te pushen. Het script force-pusht niet. Behoud je bestaande `.git`-map wanneer je dit ZIP-bestand over je lokale repository uitpakt.

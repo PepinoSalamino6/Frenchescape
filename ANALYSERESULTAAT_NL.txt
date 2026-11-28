@@ -1,0 +1,10 @@
+FRENCHESCAPE ADMIN 2.1.0 — SAMENVATTING
+
+Actieve gamebundle: assets/index-bTz9uu9T.js.
+Firebase Realtime Database: https://francais-escaperoom-default-rtdb.europe-west1.firebasedatabase.app
+
+Spelerrecords: /rooms/{ROOMCODE}/players/{PLAYERID}
+Warden-record: /rooms/{ROOMCODE}/monster
+Bridge: window.__FRENCHESCAPE_TEST_API__ met getSnapshot(), teleport(playerId), heartbeat().
+
+Admin 2.1.0 gebruikt de bestaande RTDB REST-interface voor Bring, Freeze en positie-Possess. Zie README_ADMIN_2.1.0_NL.txt en ADMIN_BACKEND_CONTRACT_2.0_NL.md voor de precieze werking en beperkingen.

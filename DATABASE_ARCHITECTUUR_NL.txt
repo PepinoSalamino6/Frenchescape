@@ -1,0 +1,169 @@
+FRENCHESCAPE — CODE-AFGELEIDE DATABASEARCHITECTUUR
+==================================================
+
+BRON EN BEPERKING
+-----------------
+Dit document is afgeleid uit de actieve gamebundel die door index.html wordt
+geladen: assets/index-bTz9uu9T.js. Dit is geen live Firebase-export. De echte
+Security Rules en live records zijn niet inbegrepen in de repository. RTDB is
+schema-flexibel; optionele en dynamische velden kunnen ontbreken of veranderen.
+
+FIREBASE-PROJECT
+----------------
+De actieve bundel initialiseert Firebase-project `francais-escaperoom` en de
+Realtime Database op de Europese west1-endpoint. De app maakt een Firebase Auth
+instantie en probeert bij gameacties een gebruiker te authentiseren. De exacte
+actuele serverregels kunnen niet uit de clientbundel worden afgeleid.
+
+WAARGENOMEN STRUCTUUR
+---------------------
+/rooms
+  /{ROOM_CODE}                         # bekende room-code (4 letters)
+    code
+    hostId
+    status                             # lobby / playing / andere eindstatus
+    gameMode                           # onder meer versus / coop
+    maxPlayers
+    monsterPlayerId                    # speler-ID van de Warden in versus
+    difficulty                         # explorer / standard / nightmare
+    mapSize                            # classic / grand
+    visualTheme                        # archive / classroom
+    subject                            # french / english
+    createdAt                          # Unix ms
+    startedAt                          # Unix ms of null
+    elapsedSeconds
+    secrets
+    seals
+      circuit
+      keypad
+      valves
+      grammar
+    clues                              # dynamische clue-statussen
+    consumedPickups                    # dynamische pickup-statussen
+    cursedPuzzles                      # dynamische Warden-sabotage/puzzelstatus
+    sharedInventory
+      decoys
+      bandages
+      hasKeycard
+    unlockedDoors
+      exitGate
+      keycardGate
+      blastDoors                       # dynamische subvelden
+    monster
+      x, y, angle
+      behavior
+      stunTimer
+    players
+      /{PLAYER_ID}
+        id
+        nickname
+        color
+        role                             # survivor / monster
+        isSolvingPuzzle
+        x, y, angle                      # in-game positie en richting
+        health, maxHealth
+        isDowned, downCount, isDead
+        isHiding
+        isHost
+        joinedAt, lastSeen               # Unix ms
+        # optionele velden uit gameflows: downedAt, beingRevivedUntil,
+        # carryingCorpseId, carriedBy, corpseX, corpseY en andere statusvelden
+    # andere dynamische matchvelden die in de bundel voorkomen omvatten o.a.
+    # activeDuel, rebootMachines, monsterFrenzyUntil, monsterBlackoutUntil,
+    # monsterSurgeUntil, monsterTerrorUntil, powerBreakerActiveUntil,
+    # causeOfDeath en diverse last*Event-objecten.
+
+  /PROF_{CLOUD_CODE}                   # cloudprofiel onder dezelfde /rooms-root
+    cloudCode
+    profile
+      nickname
+      ducats
+      unlockedIds[]
+      equipped
+        suitId
+        headgearId
+        flashlightId
+        trailId
+      career
+        escapes
+        runsPlayed
+        winStreak
+        bestWinStreak
+        bestClassicSeconds
+        bestGrandSeconds
+      cloudCode
+      updatedAt
+    powerLoadout                       # optioneel
+      survivorClass
+      monsterClass
+      survivorSlot1
+      survivorSlot2
+      monsterSlot1
+      monsterSlot2
+    updatedAt
+
+LOKALE PROFIELCACHE
+-------------------
+De bundel gebruikt onder meer:
+- localStorage `blackwood_cloud_profile_id_v1`
+- localStorage/cookie fallback `bw_cloud_code_v1`
+- localStorage `blackwood_cosmetic_profile_v1`
+- IndexedDB database `blackwood_archive_store`, object store `profiles`, key
+  `cosmetic_profile`
+- aanvullende profiel-/power-loadout cachekeys
+
+COMMUNICATIE EN LOBBY-ONTDEKKING
+-------------------------------
+- Een nieuwe room-code wordt client-side gekozen uit een alfabet en er worden
+  hoogstens enkele kandidaatcodes individueel gecontroleerd onder
+  `/rooms/{ROOM_CODE}`.
+- De join-flow leest de door de gebruiker ingevulde code, controleert of de
+  kamer bestaat, of status `lobby` is en of er capaciteit is.
+- De actieve game luistert naar een specifieke kamer via
+  `/rooms/{ROOM_CODE}`.
+- In de actieve bundel is geen `onValue`/query op de volledige `/rooms`-root,
+  geen globale room-index en geen functie `listRooms` gevonden. Een volledig
+  overzicht van alle open lobbies kan dus niet uit deze bridge worden gehaald.
+- `/rooms/PROF_{CLOUD_CODE}` is een profielpad, niet een lobby. Een profielcode
+  is niet hetzelfde als een vierletterige room-code.
+
+BESTAANDE GAMEBRIDGE
+--------------------
+De actieve bundel exposeert `window.__FRENCHESCAPE_TEST_API__` met:
+- `getSnapshot()` — actieve roomCode, playerId, nickname, rol, eigen positie en
+  spelerslijst met beperkte velden (id, nickname, role, x, y, lastSeen).
+- `teleport(playerId)` — verplaatst de eigen avatar/camera naar de positie van
+  een andere speler en synchroniseert vervolgens de eigen speler-/monsterstatus.
+- `heartbeat()` — werkt de status van de eigen speler bij.
+
+De bridge exposeert geen `bring`, `freeze`, `possess`, `listRooms`, globale
+accountcode-index of adminautorisatie. De bridge is een ontwikkel/testinterface,
+geen betrouwbare server-side adminlaag.
+
+WARDEN-BLOEDVRAAG — GEVONDEN SPELVERLOOP
+--------------------------------------
+De actieve bundel bevat `monsterQuizTriggerCount`, `monsterBloodQuizResult` en
+`onOpenMonsterBloodQuiz`. De Warden-vaardigheid opent een aparte Bloedvraag.
+Bij een juist quizresultaat activeert de client onder meer een tijdelijke
+Bloedjacht, onthult overlevenden, vervloekt niet-opgeloste puzzels en geeft een
+Ducats-beloning. Bij een fout antwoord wordt de Warden tijdelijk verzwakt.
+De bron toont dit als aparte ability; niet als verplichte vraag na elke gewone
+speler-aanval. De adminbridge exposeert het quizresultaat of de submit-handler
+niet.
+
+BEVEILIGINGSAANDACHTSPUNT
+-------------------------
+De gamebundel bevat in een PERMISSION_DENIED-hulpmelding een voorbeeld met
+`.read: true` en `.write: true` voor `/rooms`. Dat is een zeer ruime voorbeeldregel
+en bewijst NIET dat de live database zo is geconfigureerd. Gebruik dit niet als
+productieregel. Wanneer zulke regels live actief zouden zijn, kunnen derden
+mogelijk gegevens lezen of wijzigen. Alleen de Firebase-projecteigenaar kan de
+actuele regels bevestigen en aanpassen.
+
+VEILIGE ADMIN-ARCHITECTUUR
+-------------------------
+Voor een legitiem beheerpanel is een server-side API nodig die de beheerder
+authenticeert en iedere actie valideert. Maak een afzonderlijke lobby-index met
+minimale velden en bescherm mutaties met adminclaims, lobby-scoping, auditlogs,
+rate limiting en failsafe-expiratie. Gebruik geen publieke schrijfregels en zet
+geen Admin SDK-sleutel in browsercode. Zie ADMIN_BACKEND_CONTRACT_2.0_NL.md.
