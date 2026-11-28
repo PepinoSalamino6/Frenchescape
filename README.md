@@ -4,9 +4,14 @@ Dit is de bestaande statische Frenchescape-build. De originele gamebundels en
 game-CSS blijven behouden. De afzonderlijke overlay wordt geladen vanuit
 `index.html` en opent/sluit standaard met **F9**.
 
-## Admin-overlay 1.8.0
+## Admin-overlay 1.9.0
 
-Zie [README_ADMIN_1.8.0_NL.txt](README_ADMIN_1.8.0_NL.txt) voor de actuele
+De admin-login gebruikt uitsluitend Google. Alleen de drie expliciet
+toegestane Google-accounts krijgen toegang. Zie
+[README_ADMIN_1.9.0_NL.txt](README_ADMIN_1.9.0_NL.txt) voor de vereiste Firebase-
+instellingen en Firestore-regels.
+
+Zie [README_ADMIN_1.8.0_NL.txt](README_ADMIN_1.8.0_NL.txt) voor de vorige
 functies en grenzen. [README_ADMIN_1.7.0_NL.txt](README_ADMIN_1.7.0_NL.txt)
 beschrijft de vorige versie.
 [README_ADMIN_1.6.0_NL.txt](README_ADMIN_1.6.0_NL.txt) en oudere versies
@@ -14,10 +19,10 @@ beschrijven eerdere releases.
 [README_ADMIN_1.4.0_NL.txt](README_ADMIN_1.4.0_NL.txt) en
 [README_ADMIN_1.3.0_NL.txt](README_ADMIN_1.3.0_NL.txt) zijn oudere versies.
 
-De overlay gebruikt alleen de gamebridge die de geladen gamebundel zelf
-blootstelt. Er is geen aparte Firebase-login of directe database-write in de
-overlay. De huidige sessie en gedeelde spelersinformatie worden automatisch
-getoond zodra de bridge actief is.
+De overlay haalt de huidige sessie en gedeelde spelersinformatie op via de
+gamebridge die de geladen gamebundel zelf blootstelt. Een apart Firebase-
+project verzorgt de Google-adminlogin en cloudpresets; de overlay schrijft niet
+naar de game-database.
 
 ## Bestaande projectbeperkingen
 
@@ -34,7 +39,7 @@ getoond zodra de bridge actief is.
   Daarvoor is een server nodig die adminrechten controleert en wijzigingen
   valideert en auditt; de gewone gameclient of een gedeelde paginalink verleent
   die rechten niet. Zie de backendgrenzen in
-  [README_ADMIN_1.8.0_NL.txt](README_ADMIN_1.8.0_NL.txt).
+  [README_ADMIN_1.9.0_NL.txt](README_ADMIN_1.9.0_NL.txt).
 - Een oudere testpanelnotitie staat in [TROLLMENU_TESTMODUS.md](TROLLMENU_TESTMODUS.md);
   die beschrijft de eerdere testbuild, niet de mogelijkheden van overlay 1.4.0.
 - Een inventaris van zes ontbrekende, originele studieafbeeldingen staat in

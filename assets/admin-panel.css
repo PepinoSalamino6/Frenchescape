@@ -5,9 +5,6 @@
 #fe-admin-auth-modal .fe-eyebrow{color:#fbbf24;font-size:9px;font-weight:800;letter-spacing:.16em}
 #fe-admin-auth-modal h2{margin:0;color:#f8fafc;font-size:18px}
 #fe-admin-auth-modal .fe-auth-description{margin:0;color:#94a3b8;font-size:11px}
-#fe-admin-auth-modal label{color:#cbd5e1;font-size:10px;font-weight:700}
-#fe-admin-auth-modal input{width:100%;min-height:36px;margin:5px 0 10px;padding:8px;border:1px solid #475569;border-radius:7px;background:#111827;color:#e5edf8;font:inherit}
-#fe-admin-auth-modal input:focus{outline:2px solid rgba(245,158,11,.65);outline-offset:1px}
 #fe-admin-auth-modal .fe-auth-message{min-height:18px;margin:0;color:#94a3b8;font-size:10px}
 #fe-admin-auth-modal .fe-auth-message[data-kind=error]{color:#fca5a5}
 #fe-admin-auth-modal .fe-auth-actions{display:grid;grid-template-columns:1fr auto;gap:8px}

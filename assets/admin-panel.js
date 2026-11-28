@@ -1,7 +1,12 @@
 (() => {
   "use strict";
 
-  const VERSION = "1.8.0";
+  const VERSION = "1.9.0";
+  const ADMIN_EMAILS = new Set([
+    "pepijn.coo@gmail.com",
+    "pepijn.cooreman@gmail.com",
+    "pepke.alt@gmail.com"
+  ]);
   const ADMIN_AUTH_CONFIG = {
     apiKey: "AIzaSyDS5VqbQq5zB5zKtsFJqiaWTXuE9IQHh1I",
     authDomain: "admin-panel-c0fd6.firebaseapp.com",
@@ -209,17 +214,11 @@
       <div class="fe-eyebrow">FRENCHESCAPE</div>
       <h2 id="fe-auth-title">Admin-panel inloggen</h2>
       <p class="fe-auth-description">Log in met het geautoriseerde adminaccount.</p>
-      <form id="fe-auth-form">
-        <label for="fe-auth-email">E-mail</label>
-        <input id="fe-auth-email" type="email" autocomplete="username" required>
-        <label for="fe-auth-password">Wachtwoord</label>
-        <input id="fe-auth-password" type="password" autocomplete="current-password" required>
-        <p id="fe-auth-message" class="fe-auth-message" role="status" aria-live="polite"></p>
-        <div class="fe-auth-actions">
-          <button id="fe-auth-submit" class="fe-action" type="submit">Inloggen</button>
-          <button id="fe-auth-close" class="fe-secondary" type="button">Sluiten</button>
-        </div>
-      </form>
+      <p id="fe-auth-message" class="fe-auth-message" role="status" aria-live="polite"></p>
+      <div class="fe-auth-actions">
+        <button id="fe-auth-google" class="fe-action" type="button">Doorgaan met Google</button>
+        <button id="fe-auth-close" class="fe-secondary" type="button">Sluiten</button>
+      </div>
     </section>`;
   document.body.appendChild(loginModal);
 
@@ -246,15 +245,15 @@
 
   function updateAuthUi() {
     const status = $auth("#fe-auth-message");
-    const submit = $auth("#fe-auth-submit");
+    const googleButton = $auth("#fe-auth-google");
     if (status) {
       status.textContent = authMessage || (authStatus === "loading" || authStatus === "checking"
         ? "Authenticatie wordt gecontroleerd…"
-        : "Alleen een geautoriseerd adminaccount krijgt toegang.");
+        : "Alleen de toegestane Google-accounts krijgen toegang.");
       status.dataset.kind = authStatus === "error" || authStatus === "denied" ? "error" : "info";
     }
-    if (submit) {
-      submit.disabled = !adminAuth || !["signed-out", "denied", "error"].includes(authStatus);
+    if (googleButton) {
+      googleButton.disabled = !adminAuth || !["signed-out", "denied", "error"].includes(authStatus);
     }
     $("#fe-auth-identity").textContent = adminUser?.email || "Niet ingelogd";
     $("#fe-auth-logout").disabled = authStatus !== "authorized";
@@ -265,7 +264,7 @@
     loginModal.hidden = false;
     updateAuthUi();
     if (["signed-out", "denied", "error"].includes(authStatus)) {
-      $auth("#fe-auth-email").focus();
+      $auth("#fe-auth-google").focus();
     }
   }
 
@@ -294,74 +293,86 @@
     if (error?.code === "auth/network-request-failed") {
       return "Geen verbinding met Firebase Authentication.";
     }
-    return "Inloggen is niet gelukt. Controleer de gegevens en Firebase Auth-instellingen.";
+    if (error?.code === "auth/unauthorized-domain") {
+      return "Deze website staat niet in de Firebase Authorized domains.";
+    }
+    if (error?.code === "auth/popup-blocked") {
+      return "De Google-inlogpopup is geblokkeerd door de browser.";
+    }
+    if (error?.code === "auth/popup-closed-by-user") {
+      return "De Google-inlogin is gesloten voordat deze was voltooid.";
+    }
+    return "Google-inloggen is niet gelukt. Controleer Firebase Authentication-instellingen.";
   }
 
-  async function verifyAdminUser(user) {
+  async function verifyGoogleAdminUser(user) {
     authStatus = "checking";
-    authMessage = "Adminrechten controleren…";
+    authMessage = "Google-account controleren…";
     updateAuthUi();
+    let tokenResult;
     try {
-      const tokenResult = await user.getIdTokenResult(true);
-      if (tokenResult.claims.admin !== true) {
-        authStatus = "denied";
-        authMessage = "Toegang geweigerd: dit account mist de adminclaim.";
-        adminUser = null;
-        closePanelForUnauthenticatedUser();
-        updateAuthUi();
-        try {
-          await adminAuth.signOut();
-        } catch {
-          authStatus = "error";
-          authMessage = "Adminrechten ontbreken en uitloggen is mislukt.";
-          updateAuthUi();
-        }
-        return;
-      }
-
-      adminUser = user;
-      authStatus = "authorized";
-      authMessage = "";
-      loginModal.hidden = true;
-      void loadCloudPresets(user);
-      if (loginRequested) {
-        loginRequested = false;
-        panelOpen = true;
-        panel.hidden = false;
-        try {
-          renderSnapshot(getLiveSnapshot());
-        } catch (error) {
-          renderSnapshot(null);
-          setMessage(`Gamebridge-fout: ${error.message || String(error)}`, "error");
-        }
-        refreshLocalProfile();
-      }
-      updateAuthUi();
+      tokenResult = await user.getIdTokenResult();
     } catch {
       authStatus = "error";
-      authMessage = "Adminrechten konden niet worden gecontroleerd; toegang geweigerd.";
+      authMessage = "Google-account kon niet worden gecontroleerd. Controleer je verbinding.";
       adminUser = null;
       closePanelForUnauthenticatedUser();
       updateAuthUi();
-      try {
-        await adminAuth.signOut();
-      } catch {
-        authMessage = "Admincontrole en uitloggen zijn mislukt. Vernieuw de pagina.";
-        updateAuthUi();
-      }
+      return;
     }
+    if (adminAuth.currentUser?.uid !== user.uid) return;
+
+    const email = typeof tokenResult.claims.email === "string"
+      ? tokenResult.claims.email.trim().toLowerCase()
+      : "";
+    const signInProvider = tokenResult.claims.firebase?.sign_in_provider;
+    if (tokenResult.claims.email_verified !== true || signInProvider !== "google.com" ||
+      !ADMIN_EMAILS.has(email)) {
+      authStatus = "denied";
+      authMessage = "Toegang geweigerd: gebruik een van de toegestane Google-accounts.";
+      adminUser = null;
+      closePanelForUnauthenticatedUser();
+      updateAuthUi();
+      adminAuth.signOut().catch(() => {
+        authStatus = "error";
+        authMessage = "Toegang geweigerd, maar uitloggen bij Firebase is mislukt.";
+        updateAuthUi();
+      });
+      return;
+    }
+
+    adminUser = user;
+    authStatus = "authorized";
+    authMessage = "";
+    loginModal.hidden = true;
+    void loadCloudPresets(user);
+    if (loginRequested) {
+      loginRequested = false;
+      panelOpen = true;
+      panel.hidden = false;
+      try {
+        renderSnapshot(getLiveSnapshot());
+      } catch (error) {
+        renderSnapshot(null);
+        setMessage(`Gamebridge-fout: ${error.message || String(error)}`, "error");
+      }
+      refreshLocalProfile();
+    }
+    updateAuthUi();
   }
 
   function handleAuthState(user) {
     if (user) {
-      void verifyAdminUser(user);
+      void verifyGoogleAdminUser(user);
       return;
     }
 
     adminUser = null;
     closePanelForUnauthenticatedUser();
-    if (authStatus !== "denied" && authStatus !== "error") authMessage = "";
-    authStatus = "signed-out";
+    if (authStatus !== "denied" && authStatus !== "error") {
+      authMessage = "";
+      authStatus = "signed-out";
+    }
     loginModal.hidden = !loginRequested;
     updateAuthUi();
   }
@@ -920,25 +931,19 @@
     authMessage = "";
     updateAuthUi();
   });
-  $auth("#fe-auth-form").addEventListener("submit", async event => {
-    event.preventDefault();
+  $auth("#fe-auth-google").addEventListener("click", async () => {
     if (!adminAuth || !["signed-out", "denied", "error"].includes(authStatus)) return;
-    const email = $auth("#fe-auth-email").value.trim();
-    const passwordInput = $auth("#fe-auth-password");
-    let password = passwordInput.value;
-    passwordInput.value = "";
     authStatus = "checking";
-    authMessage = "Inloggen…";
+    authMessage = "Google-inlogin openen…";
     updateAuthUi();
     try {
-      await adminAuth.signInWithEmailAndPassword(email, password);
+      const provider = new globalThis.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await adminAuth.signInWithPopup(provider);
     } catch (error) {
       authStatus = "signed-out";
       authMessage = getAuthErrorMessage(error);
       updateAuthUi();
-      passwordInput.focus();
-    } finally {
-      password = "";
     }
   });
   $("#fe-auth-logout").addEventListener("click", async () => {
